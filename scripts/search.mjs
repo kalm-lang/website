@@ -44,6 +44,13 @@ export function searchDialog() {
       <input id="dialog-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off" autofocus>
       <button class="sr-only" type="submit">Search</button>
     </form>
+    <fieldset class="search-filters">
+      <legend class="sr-only">Search in</legend>
+      <label><input type="radio" name="search-section" value="all" checked><span>All</span></label>
+      <label><input type="radio" name="search-section" value="docs"><span>Docs</span></label>
+      <label><input type="radio" name="search-section" value="examples"><span>Examples</span></label>
+      <label><input type="radio" name="search-section" value="learn"><span>Learn</span></label>
+    </fieldset>
     <div class="search-dialog-content">
       <p class="search-status" role="status" aria-live="polite"></p>
       <ol class="search-results" aria-label="Search results"></ol>

@@ -47,6 +47,7 @@ export function enhanceSearch() {
   const status = dialog.querySelector<HTMLElement>('.search-status')!;
   const list = dialog.querySelector<HTMLOListElement>('.search-results')!;
   const more = dialog.querySelector<HTMLButtonElement>('.search-more')!;
+  const filters = dialog.querySelector<HTMLFieldSetElement>('.search-filters')!;
   let index: Promise<Entry[]> | undefined;
   let revision = 0;
   let timer = 0;
@@ -82,7 +83,7 @@ export function enhanceSearch() {
     if (!query) {
       results = [];
       show();
-      status.textContent = 'Try “nullable”, “formatter”, or “Java”.';
+      status.textContent = '';
       return;
     }
     status.textContent = 'Searching…';
@@ -96,7 +97,8 @@ export function enhanceSearch() {
       });
       const entries = await index;
       if (current !== revision) return;
-      results = rank(entries, query);
+      const selected = filters.querySelector<HTMLInputElement>('input:checked')?.value ?? 'all';
+      results = rank(selected === 'all' ? entries : entries.filter(entry => entry.section === selected), query);
       status.textContent = results.length
         ? `${results.length} ${results.length === 1 ? 'result' : 'results'}`
         : 'No results. Try a different term or a shorter query.';
@@ -114,8 +116,10 @@ export function enhanceSearch() {
   input.addEventListener('input', () => {
     ++revision;
     clearTimeout(timer);
+    dialog.toggleAttribute('data-has-query', Boolean(input.value.trim()));
     timer = window.setTimeout(() => void run(), 140);
   });
+  filters.addEventListener('change', () => { clearTimeout(timer); void run(); });
   more.addEventListener('click', () => {
     const start = limit;
     limit += 15;
@@ -146,6 +150,7 @@ export function enhanceSearch() {
   });
   if (location.pathname === '/search/') {
     input.value = new URL(location.href).searchParams.get('q') ?? '';
+    dialog.toggleAttribute('data-has-query', Boolean(input.value.trim()));
     dialog.showModal();
     void run();
   }
