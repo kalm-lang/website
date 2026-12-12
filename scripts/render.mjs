@@ -36,8 +36,12 @@ export function markdown(source, sourcePath, namespace = 'article') {
     const explanation = (token.meta.scriptUnavailable ?? '').trim();
     const policy = escape(JSON.stringify(token.meta));
     const seen = new Set();
+    const panes = token.children.filter(t => !home || token.meta.presentation === 'showcase' || !t.info.startsWith('java'));
+    if (sourcePath.includes('from-another-language/')) {
+      panes.sort((a, b) => Number(sourceInfo(b.info).language === 'kalm') - Number(sourceInfo(a.info).language === 'kalm'));
+    }
     return `<kalm-code-compare id="${id}"${home && token.meta.presentation !== 'showcase' ? ' data-home' : ''} data-policy="${policy}"${token.meta.presentation === 'showcase' ? ' data-layout="split"' : ''}>
-      <div class="comparison-controls"></div><div class="comparison-panes">${token.children.filter(t => !home || token.meta.presentation === 'showcase' || !t.info.startsWith('java')).map((t,index) => {
+      <div class="comparison-controls"></div><div class="comparison-panes">${panes.map((t,index) => {
         const {language,label,style,os,shell,pane,dialect} = sourceInfo(t.info);
         const suffix = seen.has(language) ? '-'+index : ''; seen.add(language);
         return `<section id="${id}-${language}${suffix}" data-language="${language}" data-style="${style || ''}" data-os="${os || ''}" data-shell="${shell || ''}" data-dialect="${dialect || ''}" data-pane="${escape(pane || '')}" aria-label="${escape(pane || (language === 'kalms' ? 'Kalm Script' : language === 'java' ? 'Java' : language === 'kalm' ? 'Kalm' : label || 'Terminal'))}">${renderCode(t.content, language, token.meta.presentation === 'showcase' && pane ? pane : label)}</section>`;

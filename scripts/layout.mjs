@@ -37,7 +37,7 @@ export function layout(title, body, section = '') {
   ${setupWizard()}
   ${body}
   <footer class="site-footer">
-    <a href="https://github.com/kalm-lang">kalm-lang</a>
+    <a href="https://github.com/kalm-lang">github.com/kalm-lang</a>
     <span>${escape(version)}</span>
   </footer>
   <div class="document-scrollbar" aria-hidden="true"><div class="document-scrollbar-thumb"></div></div>
