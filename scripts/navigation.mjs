@@ -8,7 +8,9 @@ export function mainNavigation(section) {
 }
 export function sidebar(route) {
   const items = routes.filter(item => item.section === route.section);
-  const groups = route.section === 'docs' ? ['Handbook', 'Specifications'] : [...new Set(items.map(item => item.group))];
+  const groups = route.section === 'docs' ? ['Handbook', 'Specifications']
+    : route.section === 'learn' ? ['Start here', 'Quizzes', 'Learning path']
+    : [...new Set(items.map(item => item.group))];
   const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learn topics' };
   const symbols = { docs: 'book-open', examples: 'code-xml', learn: 'route' };
   return `<details id="section-navigation" class="section-navigation" open>
