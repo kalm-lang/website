@@ -33,8 +33,9 @@ function addScrollArrival(timeline: gsap.core.Timeline, setupWizard: HTMLElement
   for (const {element, offset} of entries) {
     const delay = .85 * (Math.abs(offset) - nearest) / spread;
     const y = offset < 0 ? 22 : -22;
+    // Keep visibility until the timeline removes the initial CSS hiding rule.
     timeline.fromTo(element, { autoAlpha: 0, y },
-      { autoAlpha: 1, y: 0, duration: .65, clearProps: 'opacity,visibility,transform' }, delay);
+      { autoAlpha: 1, y: 0, duration: .65, clearProps: 'transform' }, delay);
   }
 }
 
