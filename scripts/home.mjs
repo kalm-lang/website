@@ -60,7 +60,7 @@ export function home() {
           </div>
         </kalm-greeting-demo>
       </div>
-      <a class="hero-scroll" href="#language-notes">Explore Kalm ${icon('chevron-down')}</a>
+      <a class="hero-scroll" href="#language-notes" aria-label="Scroll to language notes">${icon('chevron-down')}</a>
     </section>
     <section class="notes-section" aria-labelledby="language-notes">
       <div class="section-heading"><h2 id="language-notes">Language notes</h2></div>
