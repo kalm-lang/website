@@ -91,6 +91,13 @@ export function enhanceFeatureDialogs() {
       if (dialog.open) return;
       closing = false;
       opening = false;
+      // The homepage intro animates each feature card for several seconds
+      // when the setup welcome is shown. Freeze the clicked card at its final
+      // layout position before measuring the Flip origin so it cannot drift
+      // while the dialog is opening or closing.
+      gsap.killTweensOf(card);
+      gsap.set(card, { clearProps: 'opacity,transform,filter' });
+      card.style.visibility = 'visible';
       delete card.dataset.cardReturning;
       const bounds = card.getBoundingClientRect();
       const cardRadius = getComputedStyle(card).borderRadius;
