@@ -56,8 +56,8 @@
 .feature { position: relative; min-width: 0; overflow: hidden; overflow-wrap: anywhere; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); transition: border-color .2s; }
 .feature:hover { border-color: var(--accent); }
-.feature-trigger, .card-face-summary { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; min-height: 10rem; height: 100%;
-  padding: 1.4rem; text-decoration: none; }
+.feature-trigger, .card-face-summary { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; min-height: 11rem; height: 100%;
+  padding: 1.6rem; text-decoration: none; }
 .feature-heading { display: flex; align-items: center; gap: .7rem; min-width: 0; max-width: 100%; }
 
 .feature-symbol { display: inline-flex; align-items: center; justify-content: center;
@@ -124,7 +124,7 @@
   .actions .button { flex: 1 1 auto; }
   .hero-sample kalm-code-block { box-shadow: none; }
   .feature-grid { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
-  .feature-trigger { min-height: 0; padding: 1.15rem; }
+  .feature-trigger, .card-face-summary { min-height: 0; padding: 1.35rem; }
   .feature-dialog { max-height: calc(100dvh - 2rem); }
   .start-box { margin-top: 2rem; }
   .section-heading h2 { font-size: 1.85rem; }
