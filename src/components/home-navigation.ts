@@ -136,7 +136,7 @@ export function enhanceHomeNavigation() {
     const url = new URL(event.detail.url);
     const rootNavigation = url.origin === location.origin && url.pathname === '/';
     if (location.pathname === '/' && url.origin === location.origin && !rootNavigation) clearHomeArrival();
-    if ((native && url.origin === location.origin && !rootNavigation) || reduced()) return;
+    if ((native && url.origin === location.origin && !rootNavigation && location.pathname !== '/') || reduced()) return;
     event.detail.event.preventDefault();
     if (leaving) return;
     leaving = true;

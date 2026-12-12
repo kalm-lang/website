@@ -11,12 +11,14 @@ import {enhanceDocumentScrollbar} from './components/document-scrollbar';
 import {enhanceMainFocus} from './components/main-focus';
 import './components/setup-wizard';
 import './components/quiz';
+import {enhanceSearch} from './components/search';
 
 enhanceFeatureDialogs();
 enhanceSectionNavigation();
 enhanceDocumentScrollbar();
 enhanceMainFocus();
 enhanceHomeNavigation();
+enhanceSearch();
 
 // The setup strip can wrap or be dismissed, so use its actual height on the home page.
 const home = document.querySelector<HTMLElement>('.home');

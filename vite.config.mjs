@@ -22,6 +22,7 @@ function cleanRoutes() {
       res.writeHead(404, { 'Content-Type': 'text/html; charset=UTF-8' });
       res.end(req.method === 'HEAD' ? undefined : html);
     } catch (error) {
+      if (error?.code === 'ENOENT') return next();
       next(error);
     }
   };

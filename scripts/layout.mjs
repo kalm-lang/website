@@ -9,7 +9,7 @@ import {setupWizard} from './setup-wizard.mjs';
 import {homeDescription, markdownPath, siteUrl, titleFor, version} from './site.mjs';
 
 export function layout(title, body, section = '', quiz = false, page = {}) {
-  const {path, raw, description = homeDescription, redirect = false, noindex = false} = page;
+  const {path, raw, description = homeDescription, redirect = false, noindex = false, compact = false} = page;
   const canonical = path && siteUrl(path);
   const pageTitle = titleFor(page.specification && !path.endsWith('/changes/') ? `${title} Language Specification` : title);
   return `<!doctype html>
@@ -37,19 +37,19 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
   <header class="site-header">
     <div class="site-header-inner">
     <a class="brand" href="/" aria-label="Kalm home">kalm</a>
-    ${section ? `<button class="topic-trigger" type="button" aria-label="Browse ${section} topics" title="Browse ${section} topics" aria-expanded="false" aria-controls="section-navigation">${icon({ docs: 'book-open', examples: 'code-xml', learn: 'route' }[section])}</button>` : ''}
+    ${section && section !== 'search' ? `<button class="topic-trigger" type="button" aria-label="Browse ${section} topics" title="Browse ${section} topics" aria-expanded="false" aria-controls="section-navigation">${icon({ docs: 'book-open', examples: 'code-xml', learn: 'route' }[section])}</button>` : ''}
     <kalm-site-nav><button class="menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-navigation">${icon('menu')}<span>Menu</span></button>${mainNavigation(section)}</kalm-site-nav>
     <kalm-settings-menu><button class="settings-trigger" type="button" aria-label="Settings"
       title="Settings" aria-expanded="false" aria-controls="settings-popover">${icon('settings')}</button></kalm-settings-menu>
     </div>
   </header>
-  ${quiz ? '' : setupWizard()}
+  ${quiz || compact ? '' : setupWizard()}
   ${body}
-  <footer class="site-footer">
+  ${compact ? '' : `<footer class="site-footer">
     <a href="https://github.com/kalm-lang">github.com/kalm-lang</a>
-    <a href="/sitemap/">Site map</a>
+    <a href="/sitemap.xml">XML sitemap</a>
     <span>${escape(version)}</span>
-  </footer>
+  </footer>`}
   <div class="document-scrollbar" aria-hidden="true"><div class="document-scrollbar-thumb"></div></div>
 </body>
 </html>`;

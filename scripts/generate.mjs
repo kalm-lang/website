@@ -9,7 +9,8 @@ import { validateContent, validateCatalog } from './validate-content.mjs';
 import { renderLearn } from './learn.mjs';
 import { homeDocument } from './content.mjs';
 import { homeDescription, markdownPath, pageDescription, sourceMarkdown } from './site.mjs';
-import { notFound, sitemap, writeDiscovery } from './discovery.mjs';
+import { notFound, writeDiscovery } from './discovery.mjs';
+import { searchEntry, searchPage } from './search.mjs';
 
 validateContent(routes);
 validateCatalog(routes);
@@ -25,22 +26,27 @@ const asset = (path, data) => write(resolve('.generated/public', `.${path}`), da
 const homeSource = homeDocument();
 const homePage = { ...homeSource, path: '/', title: 'Kalm', description: homeDescription, raw: homeSource && markdownPath('/') };
 const articles = routes.map(route => ({ ...route, description: pageDescription(route), raw: markdownPath(route.path) }));
-const sitemapPage = { path: '/sitemap/', title: 'Site map', description: 'Find Kalm documentation, examples, tutorials, and raw Markdown pages.' };
-const pages = [homePage, ...articles, sitemapPage];
+const search = { path: '/search/', title: 'Search Kalm', noindex: true };
+const pages = [homePage, ...articles];
 const pagePaths = new Set(pages.map(page => page.path));
 const aliases = redirects().filter(([path]) => !pagePaths.has(path));
 
-output('/', layout(homePage.title, home(), '', false, homePage));
+const homeBody = home();
+const indexEntries = [searchEntry(homePage, homeBody)];
+output('/', layout(homePage.title, homeBody, '', false, homePage));
 if (homeSource) asset(homePage.raw, sourceMarkdown(homePage));
 for (const [index, route] of routes.entries()) {
   const page = articles[index];
+  const body = markdown(route.content, route.source);
+  indexEntries.push(searchEntry(page, body));
   asset(page.raw, sourceMarkdown(route));
   output(route.path, layout(route.title,
-    article(route, markdown(route.content, route.source), renderLearn(route, routes)),
+    article(route, body, renderLearn(route, routes)),
     route.section, Boolean(route.questions), page));
 }
-output(sitemapPage.path, layout(sitemapPage.title, sitemap(pages), '', false, sitemapPage));
-write(resolve('.generated/404.html'), layout('Page not found', notFound(), '', false, { noindex: true }));
+output(search.path, layout(search.title, searchPage(), 'search', false, search));
+asset('/search-index.json', JSON.stringify(indexEntries));
+write(resolve('.generated/404.html'), layout('Page not found', notFound(), '', false, { noindex: true, compact: true }));
 for (const [path, target] of aliases) output(path, redirectPage(target));
 writeDiscovery(pages, asset);
 console.log(`Generated ${pages.length} pages, ${articles.length + Number(Boolean(homeSource))} Markdown files, and ${aliases.length} redirects.`);
