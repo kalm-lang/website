@@ -96,7 +96,10 @@ jobs:
           RELEASE_VERSION: ${{ steps.release.outputs.release_version }}
         run: npm pkg set "kalmVersion=$RELEASE_VERSION"
       - run: npm run check
+      - run: npm run test:content
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: kalm-website

@@ -9,7 +9,10 @@ Run in `website/`:
 npm install --no-package-lock
 npm run dev
 npm run check
+npm run test:content
 npm run build
+npx playwright install chromium
+npm test
 npm run verify:code
 ```
 
@@ -23,7 +26,7 @@ Temporary compilation outputs are removed afterward.
 
 ## Production deployment
 
-The **Website checks** workflow runs deployment-safeguard tests, type checks, and the production build/link check on branch pushes and pull requests, and can also be started manually. The **Release website** workflow runs the same gates for `vX.Y.Z[-status]` tags and for manual releases with `version` and `status` inputs. An empty manual version uses the numeric part of `kalmVersion` in `package.json`; `final` releases omit the status suffix. The release build sets the footer version to the selected release version, deploys it, creates the tag for manual releases, and creates a GitHub Release without assets. Type, build/link, or deployment errors stop the release; the fiddle is not built or deployed.
+The **Website checks** workflow runs deployment safeguards, type checks, content checks, the production build and link check, and browser tests on branch pushes and pull requests. It can also be started manually. The **Release website** workflow runs the same gates for `vX.Y.Z[-status]` tags and for manual releases with `version` and `status` inputs. An empty manual version uses the numeric part of `kalmVersion` in `package.json`. Final releases omit the status suffix. The release build sets the footer version, deploys the site, creates the tag for manual releases, and creates a GitHub Release without assets.
 
 After the build passes, the deployment job uses the `prod` GitHub environment
 and its `DESTINATION_FTP_HOST`, `DESTINATION_FTP_PASSWORD`, `DESTINATION_FTP_PORT`,
