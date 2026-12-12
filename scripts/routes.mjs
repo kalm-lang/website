@@ -1,19 +1,6 @@
 import { discoverSection, specifications } from './content.mjs';
-import { readFileSync } from 'node:fs';
-
-const agentSetup = {
-  path: '/docs/ai-agents/',
-  source: 'content/agent-setup.md',
-  title: 'AI agent setup',
-  description: 'Set up a coding agent for Kalm with a portable skill, version-aware references, and a standalone Markdown guide.',
-  section: 'docs',
-  group: 'AI tools',
-  order: 0,
-  content: readFileSync(new URL('../content/agent-setup.md', import.meta.url), 'utf8'),
-};
-
 export const routes = [
-  ...discoverSection('docs'), agentSetup, ...specifications(),
+  ...discoverSection('docs'), ...specifications(),
   ...discoverSection('examples'), ...discoverSection('learn'),
 ];
 const seen = new Set();

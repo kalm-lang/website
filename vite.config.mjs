@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 function pages(directory) {
@@ -10,6 +10,21 @@ function pages(directory) {
 }
 
 function cleanRoutes() {
+  const missingPage = (root, transform = html => html) => async (req, res, next) => {
+    if (!['GET', 'HEAD'].includes(req.method) || !req.headers.accept?.includes('text/html')) return next();
+    const path = req.url?.split('?')[0];
+    if (!path || !/^\/[a-z0-9_./-]*$/i.test(path) || path.startsWith('//') ||
+        path.split('/').some(part => part === '..' || part === '.')) return next();
+    if (existsSync(resolve(root, '.' + path, 'index.html')) ||
+        (path.endsWith('.html') && existsSync(resolve(root, '.' + path)))) return next();
+    try {
+      const html = await transform(readFileSync(resolve(root, '404.html'), 'utf8'));
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=UTF-8' });
+      res.end(req.method === 'HEAD' ? undefined : html);
+    } catch (error) {
+      next(error);
+    }
+  };
   const install = (middlewares, root, assets) => {
     middlewares.use((req, res, next) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -32,10 +47,12 @@ function cleanRoutes() {
     name: 'kalm-clean-routes',
     configureServer(server) {
       install(server.middlewares, server.config.root, server.config.publicDir);
+      return () => server.middlewares.use(missingPage(server.config.root, html => server.transformIndexHtml('/404.html', html)));
     },
     configurePreviewServer(server) {
       const root = resolve(server.config.root, server.config.build.outDir);
       install(server.middlewares, root, root);
+      return () => server.middlewares.use(missingPage(root));
     },
   };
 }

@@ -95,13 +95,14 @@ The footer version comes from the pinned `kalmVersion` in package.json.
 
 Rendered pages use directory URLs such as `/docs/quick-start/`. Every Markdown-backed route also publishes a static Markdown file beside the directory, such as `/docs/quick-start.md`. A Markdown-backed section root uses the same rule (`/examples.md`), and an optional packaged `content/home/index.md` or `content/index.md` publishes at `/index.md`. The homepage currently uses separate component content rather than an index document.
 
-The build derives the [HTML site map](/sitemap/), XML sitemap, robots file, agent guides, and agent index from these same routes. Site integration content for AI setup and the shared agent workflow lives in `content/` here. Set `KALM_SITE_ORIGIN` when building for another public origin, or to `http://localhost:5173` to make absolute links in the agent files point to the local site. Otherwise the package homepage supplies the canonical origin.
+The build derives the HTML site map, XML sitemap, robots file, and agent guide from these routes. The agent tutorials and shared workflow live in the documentation package. To preview changes from a sibling documentation checkout, run its `npm run build` first and set `KALM_DOCUMENTATION_DIR=../documentation` when generating the website. Release builds read the installed documentation package and require a published package with the new content to include the agent setup pages. Set `KALM_SITE_ORIGIN` to change the origin used for canonical URLs and links in portable agent files.
 
 Production hosting should serve directory indexes and real 404s for missing paths. Serve `.md` as UTF-8 Markdown and send `X-Robots-Tag: noindex` for Markdown files so search engines prefer the HTML pages. Let crawlers request Markdown so they can see the header. On Apache with `mod_mime` and `mod_headers`, add the following to the existing site configuration, which is managed separately from the FTP upload:
 
 ```apache
 AddType text/markdown .md
 AddCharset UTF-8 .md
+ErrorDocument 404 /404.html
 <FilesMatch "\.md$">
     Header set X-Robots-Tag "noindex"
 </FilesMatch>

@@ -9,7 +9,7 @@ import { validateContent, validateCatalog } from './validate-content.mjs';
 import { renderLearn } from './learn.mjs';
 import { homeDocument } from './content.mjs';
 import { homeDescription, markdownPath, pageDescription, sourceMarkdown } from './site.mjs';
-import { sitemap, writeDiscovery } from './discovery.mjs';
+import { notFound, sitemap, writeDiscovery } from './discovery.mjs';
 
 validateContent(routes);
 validateCatalog(routes);
@@ -40,6 +40,7 @@ for (const [index, route] of routes.entries()) {
     route.section, Boolean(route.questions), page));
 }
 output(sitemapPage.path, layout(sitemapPage.title, sitemap(pages), '', false, sitemapPage));
+write(resolve('.generated/404.html'), layout('Page not found', notFound(), '', false, { noindex: true }));
 for (const [path, target] of aliases) output(path, redirectPage(target));
 writeDiscovery(pages, asset);
 console.log(`Generated ${pages.length} pages, ${articles.length + Number(Boolean(homeSource))} Markdown files, and ${aliases.length} redirects.`);

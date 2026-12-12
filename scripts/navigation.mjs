@@ -18,7 +18,7 @@ export function sidebar(route) {
       <span>Topics</span>
       ${icon('chevron-down')}</summary>
     <nav class="sidebar-inner" aria-label="${escape(route.section)} navigation">
-    ${groups.map(group => {
+    ${groups.filter(group => items.some(item => item.group === group || group === 'Learning path' && item.lesson)).map(group => {
     const groupItems = items.filter(item => item.group === group || group === 'Learning path' && item.lesson);
     const link = (item, className = '') => `<a href="${item.path}"${item.path === route.path ? ' aria-current="page"' : ''}${className ? ` class="${className}"` : ''}>${escape(item.title)}</a>`;
     const links = groupItems.filter(item => !item.navSection).map(item => {

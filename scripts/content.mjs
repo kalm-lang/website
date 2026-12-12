@@ -1,8 +1,13 @@
-import * as documentation from '@kalm-lang/documentation';
+import { pathToFileURL } from 'node:url';
+import { siteUrl } from './site.mjs';
 import * as specification from '@kalm-lang/specification';
 import {resolve} from 'node:path';
 import {contentCapabilities} from './capabilities.mjs';
 
+const checkout = process.env.KALM_DOCUMENTATION_DIR;
+const documentation = await import(checkout
+  ? pathToFileURL(resolve(checkout, 'generated/index.mjs')).href
+  : '@kalm-lang/documentation');
 const { documents, assets = {} } = documentation;
 const { versions = {}, drafts = {}, changes = {} } = specification;
 export const capabilities = contentCapabilities(documents);
@@ -14,7 +19,10 @@ export function readDocument(file) {
   const key = file.replaceAll('\\', '/');
   const record = documents[key];
   if (!record) throw new Error(`Missing packaged documentation: ${key}`);
-  return { ...record.metadata, content: record.content, source: record.file, rawMarkdown: record.markdown };
+  const interpolate = text => key === 'content/docs/ai-agents.md'
+    ? text.replaceAll('{{skill-url}}', siteUrl('/skills/kalm/SKILL.md')).replaceAll('{{agent-url}}', siteUrl('/agent.md'))
+    : text;
+  return { ...record.metadata, content: interpolate(record.content), source: record.file, rawMarkdown: interpolate(record.markdown) };
 }
 export function contentFiles(section) {
   return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`) && file.endsWith('.md'));
@@ -29,7 +37,7 @@ export function discoverSection(section) {
     const document = readDocument(file);
     const slug = file.slice(`content/${section}/`.length).replace(/\.md$/, '').replace(/\/index$/, '');
     return { ...document, path: `/${section}/${slug === 'index' ? '' : `${slug}/`}`, section,
-      group: section === 'docs' ? 'Handbook' : document.group ?? section };
+      group: document.group ?? (section === 'docs' ? 'Handbook' : section) };
   }).sort((a, b) => a.order - b.order || a.path.localeCompare(b.path));
 }
 export const specificationAliases = [];

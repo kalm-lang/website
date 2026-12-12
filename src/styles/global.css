@@ -47,6 +47,8 @@ html:not([data-js-enhanced]) #main:focus-visible { outline: 2px solid var(--acce
 }
 
 @view-transition { navigation: auto; }
+::view-transition-group(page-content),
+::view-transition-group(setup-strip) { animation: none; }
 :root { view-transition-name: none; }
 #main { view-transition-name: page-content; }
 .setup-wizard { view-transition-name: setup-strip; }

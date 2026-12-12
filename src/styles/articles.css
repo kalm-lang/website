@@ -101,3 +101,25 @@
 .sitemap-sections section h2 { margin-top: 0; }
 .sitemap-sections section ul { margin-bottom: 0; }
 .sitemap-source { margin-inline-start: .5rem; font: .75rem/1.5 var(--mono); }
+.sitemap-sections ul { list-style: none; padding: 0; margin: .4rem 0; }
+.sitemap-sections li > ul { margin-inline-start: .55rem; padding-inline-start: .85rem; border-inline-start: 1px solid var(--line); }
+.sitemap-sections details + details { margin-top: .4rem; }
+.sitemap-sections summary { padding: .6rem .45rem; color: var(--accent); }
+.sitemap-row { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.sitemap-row a { padding-block: .3rem; }
+.sitemap-row .sitemap-source { color: var(--muted); flex-shrink: 0; }
+.sitemap-row .sitemap-source:hover { color: var(--accent); }
+
+.missing-page { display: grid; align-content: center; justify-items: center; text-align: center;
+  padding: clamp(2rem, 8vw, 6rem) 1rem; }
+.missing-mark { display: flex; gap: .12em; color: var(--accent); font: italic clamp(5rem, 20vw, 12rem)/.95 var(--heading); }
+.missing-mark span { animation: missing-arrive .68s cubic-bezier(.2,.75,.25,1) both; }
+.missing-mark span:nth-child(2) { animation-delay: .10s; color: var(--ink); }
+.missing-mark span:nth-child(3) { animation-delay: .20s; }
+.missing-page h1 { margin: 1.25rem 0 .5rem; font: 400 clamp(2rem, 6vw, 3.4rem)/1.1 var(--heading); }
+.missing-page p { color: var(--muted); max-width: 36rem; margin: .5rem 0 1.75rem; }
+.missing-page .actions { justify-content: center; }
+@keyframes missing-arrive {
+  from { opacity: 0; transform: translateY(.24em) rotate(-9deg) scale(.9); }
+  to { opacity: 1; transform: none; }
+}

@@ -9,7 +9,7 @@ import {setupWizard} from './setup-wizard.mjs';
 import {homeDescription, markdownPath, siteUrl, titleFor, version} from './site.mjs';
 
 export function layout(title, body, section = '', quiz = false, page = {}) {
-  const {path, raw, description = homeDescription, redirect = false} = page;
+  const {path, raw, description = homeDescription, redirect = false, noindex = false} = page;
   const canonical = path && siteUrl(path);
   const pageTitle = titleFor(page.specification && !path.endsWith('/changes/') ? `${title} Language Specification` : title);
   return `<!doctype html>
@@ -17,6 +17,7 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${escape(pageTitle)}</title>
+  ${noindex ? '<meta name="robots" content="noindex">' : ''}
   ${canonical ? `<link rel="canonical" href="${escape(canonical)}">` : ''}
   ${redirect ? '' : `<meta name="description" content="${escape(description)}">
   <meta property="og:type" content="website">
