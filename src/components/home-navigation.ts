@@ -1,20 +1,44 @@
 import { gsap } from 'gsap';
 
-const homeIntroTargets =
-  '.setup-wizard, .setup-welcome, .setup-welcome-line, .setup-wizard-inner, .hero h1, .hero-description, .hero .actions .button, .hero-sample, .notes-section .section-heading, .feature, .start-box .section-heading, .start-content > *';
+const homeContent = '.hero h1, .hero-description, .hero .actions .button, .hero-sample, .notes-section .section-heading, .feature, .start-box .section-heading, .start-content > *';
+const homeIntroTargets = '.setup-wizard, .setup-welcome, .setup-welcome-line, .setup-wizard-inner, ' + homeContent;
 
 let homeArrival: gsap.core.Timeline | undefined;
 
 function clearHomeArrival() {
-  if (!homeArrival) return;
-  homeArrival.kill();
-  gsap.set(homeIntroTargets, { clearProps: 'opacity,visibility,transform,filter' });
+  if (homeArrival) {
+    homeArrival.kill();
+    gsap.set(homeIntroTargets, { clearProps: 'opacity,visibility,transform,filter' });
+  }
   document.querySelector('.setup-wizard')?.removeAttribute('data-welcome');
   delete document.documentElement.dataset.homeIntro;
   homeArrival = undefined;
 }
 
-function animateHomeArrival() {
+function addScrollArrival(timeline: gsap.core.Timeline, setupWizard: HTMLElement | null) {
+  // Read all positions before GSAP applies any transforms.
+  const surface = document.scrollingElement ?? document.documentElement;
+  const height = surface.clientHeight;
+  const atBottom = surface.scrollHeight - height - surface.scrollTop <= 2;
+  const origin = atBottom ? height : height / 2;
+  const elements = [...document.querySelectorAll<HTMLElement>(homeContent)];
+  if (setupWizard) elements.push(setupWizard);
+  const entries = elements.map(element => {
+    const bounds = element.getBoundingClientRect();
+    return { element, offset: bounds.top + bounds.height / 2 - origin };
+  });
+  const distances = entries.map(({offset}) => Math.abs(offset));
+  const nearest = Math.min(...distances);
+  const spread = Math.max(1, height, Math.max(...distances) - nearest);
+  for (const {element, offset} of entries) {
+    const delay = .85 * (Math.abs(offset) - nearest) / spread;
+    const y = offset < 0 ? 22 : -22;
+    timeline.fromTo(element, { autoAlpha: 0, y },
+      { autoAlpha: 1, y: 0, duration: .65, clearProps: 'opacity,visibility,transform' }, delay);
+  }
+}
+
+function animateHomeArrival(fromTop = false) {
   const setupWizard = document.querySelector<HTMLElement>('.setup-wizard:not([hidden])');
   const welcome = setupWizard?.dataset.welcome === 'true';
   homeArrival = gsap.timeline({
@@ -26,6 +50,12 @@ function animateHomeArrival() {
       homeArrival = undefined;
     },
   });
+  if (!fromTop && window.scrollY > 2) {
+    setupWizard?.removeAttribute('data-welcome');
+    addScrollArrival(homeArrival, setupWizard);
+    homeArrival.timeScale(1.4);
+    return;
+  }
   homeArrival
     .fromTo('.hero h1',
       { autoAlpha: 0, y: 34, filter: 'blur(8px)' },
@@ -127,13 +157,23 @@ export function enhanceHomeNavigation() {
   window.addEventListener('kalm-home-replay', () => {
     if (location.pathname !== '/') return;
     clearHomeArrival();
-    if (!reduced()) animateHomeArrival();
+    if (!reduced()) animateHomeArrival(true);
   });
+  if (location.pathname === '/') {
+    const start = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!document.documentElement.hasAttribute('data-home-intro')) return;
+      if (leaving || reduced()) clearHomeArrival();
+      else animateHomeArrival();
+    }));
+    // History and fragment scrolling can finish after the initial script runs.
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('pageshow', start, { once: true });
+    window.addEventListener('pagehide', clearHomeArrival);
+  }
   try {
     const path = sessionStorage.getItem('kalm-home-arrival');
     sessionStorage.removeItem('kalm-home-arrival');
-    if (location.pathname === '/' && !reduced()) animateHomeArrival();
-    else if (path === location.pathname && (!native || location.pathname === '/') && !reduced()) {
+    if (location.pathname !== '/' && path === location.pathname && !native && !reduced()) {
       gsap.from('#main', {
         opacity: 0,
         y: 5,
