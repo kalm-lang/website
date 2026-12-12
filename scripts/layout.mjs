@@ -6,7 +6,7 @@ import {lessonNavigation, mainNavigation, sidebar} from './navigation.mjs';
 import {icon} from '../shared/icons.mjs';
 import {applyPreferences} from '../shared/preferences.mjs';
 import {setupWizard} from './setup-wizard.mjs';
-import {homeDescription, markdownPath, siteUrl, titleFor, version} from './site.mjs';
+import {homeDescription, siteUrl, titleFor, version} from './site.mjs';
 import {searchDialog} from './search.mjs';
 
 export function layout(title, body, section = '', quiz = false, page = {}) {
@@ -49,7 +49,6 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
   ${searchDialog()}
   ${compact ? '' : `<footer class="site-footer">
     <a href="https://github.com/kalm-lang">github.com/kalm-lang</a>
-    <a href="/sitemap.xml">XML sitemap</a>
     <span>${escape(version)}</span>
   </footer>`}
   <div class="document-scrollbar" aria-hidden="true"><div class="document-scrollbar-thumb"></div></div>
@@ -71,7 +70,6 @@ export function article(route, body, feature = '') {
     <article class="article${articleStyle}">
       <header class="article-header"><h1>${escape(route.title)}</h1></header>
       <div class="prose">${body}</div>${feature}${lessonNavigation(route)}
-      <a class="learn-more" href="${escape(markdownPath(route.path))}">View raw Markdown</a>
     </article>
   </main>`;
 }

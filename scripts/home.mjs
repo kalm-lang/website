@@ -43,8 +43,8 @@ export function home() {
   return `<main id="main" tabindex="0" class="home">
     <section class="hero">
       <div>
-        <h1>A calmer way<br><em>to write for the JVM.</em></h1>
-        <p class="hero-description">Friendly JVM syntax. Full access to Java libraries.</p>
+        <h1>A calm way<br><em>to write for the JVM.</em></h1>
+        <p class="hero-description">Friendly syntax. Full access to Java libraries.</p>
         <div class="actions">
           <a class="button primary" data-home-navigation href="/docs/quick-start/">Start writing ${icon('arrow-right')}</a>
           <a class="button" data-home-navigation href="/examples/">Explore examples ${icon('arrow-right')}</a>

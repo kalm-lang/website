@@ -10,6 +10,21 @@ export { code, escape, repository };
 
 export function markdown(source, sourcePath, namespace = 'article') {
   const md = new MarkdownIt({ html: false }).use(tabsPlugin);
+  md.core.ruler.after('inline', 'download-link-markers', state => {
+    for (const inline of state.tokens) {
+      if (inline.type !== 'inline' || !inline.children) continue;
+      for (let i = 1; i < inline.children.length; i++) {
+        const marker = inline.children[i];
+        if (marker.type !== 'text' || !marker.content.startsWith('{download}') ||
+            inline.children[i - 1].type !== 'link_close') continue;
+        const open = inline.children.slice(0, i - 1).reverse().find(token => token.type === 'link_open');
+        if (!open) continue;
+        open.attrSet('download', '');
+        marker.content = marker.content.slice('{download}'.length);
+        if (!marker.content) inline.children.splice(i, 1);
+      }
+    }
+  });
   const edition = sourcePath.startsWith('specification/') && !sourcePath.includes('v1.2.') ? 'legacy' : '1.2';
   const renderCode = (source, language, label) => code(source, language, label, edition);
   const slugs = new Map();

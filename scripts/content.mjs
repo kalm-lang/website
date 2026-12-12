@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { siteUrl } from './site.mjs';
+import { expandMarkdownVariables } from './site.mjs';
 import * as specification from '@kalm-lang/specification';
 import {resolve} from 'node:path';
 import {contentCapabilities} from './capabilities.mjs';
@@ -19,10 +19,8 @@ export function readDocument(file) {
   const key = file.replaceAll('\\', '/');
   const record = documents[key];
   if (!record) throw new Error(`Missing packaged documentation: ${key}`);
-  const interpolate = text => key === 'content/docs/ai-agents.md'
-    ? text.replaceAll('{{skill-url}}', siteUrl('/skills/kalm/SKILL.md')).replaceAll('{{agent-url}}', siteUrl('/agent.md'))
-    : text;
-  return { ...record.metadata, content: interpolate(record.content), source: record.file, rawMarkdown: interpolate(record.markdown) };
+  return { ...record.metadata, content: expandMarkdownVariables(record.content), source: record.file,
+    rawMarkdown: expandMarkdownVariables(record.markdown) };
 }
 export function contentFiles(section) {
   return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`) && file.endsWith('.md'));
@@ -52,8 +50,8 @@ export function specifications() {
     const short = version.replace(/\.0$/, '');
     if (final || !finalVersions.has(version)) specificationAliases.push([`/docs/specifications/${short}/`, path]);
     return { title: `${version}${final ? '' : ' ' + status}`, version, status, order: 0, path,
-      source: `specification/${record.file}`, rawMarkdown: record.markdown,
-      content: record.markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^\s*# [^\n]+\r?\n/, ''),
+      source: `specification/${record.file}`, rawMarkdown: expandMarkdownVariables(record.markdown),
+      content: expandMarkdownVariables(record.markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^\s*# [^\n]+\r?\n/, '')),
       section: 'docs', group: 'Specifications', specification: true };
   });
   for (const record of Object.values(changes)) {
@@ -61,7 +59,8 @@ export function specifications() {
     const identity = version + (status === 'final' ? '' : `-${status}`);
     routes.push({ title: `${identity} changes`, version, status, order: 0,
       path: `/docs/specifications/${identity}/changes/`, source: `specification/${record.file}`,
-      rawMarkdown: record.markdown, content: record.markdown.replace(/^\s*# [^\n]+\r?\n/, ''),
+      rawMarkdown: expandMarkdownVariables(record.markdown),
+      content: expandMarkdownVariables(record.markdown.replace(/^\s*# [^\n]+\r?\n/, '')),
       section: 'docs', group: 'Specifications', specification: true });
   }
   return routes.sort((a, b) =>

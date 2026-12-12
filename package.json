@@ -8,8 +8,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "node scripts/generate.mjs && vite",
-    "host": "node scripts/generate.mjs && vite --host",
+    "dev": "node scripts/dev.mjs",
+    "host": "node scripts/dev.mjs --host",
     "check": "tsc --noEmit",
     "build": "node scripts/generate.mjs && vite build && node scripts/check-links.mjs",
     "preview": "vite preview",

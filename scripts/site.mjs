@@ -1,13 +1,32 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import MarkdownIt from 'markdown-it';
+import { resolve } from 'node:path';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const origin = new URL(process.env.KALM_SITE_ORIGIN || pkg.homepage);
+const envFile = resolve(import.meta.dirname, '../.env');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+const origin = new URL(process.env.KALM_BASE_URL || process.env.KALM_SITE_ORIGIN || pkg.homepage);
 if (!['http:', 'https:'].includes(origin.protocol) || origin.href !== origin.origin + '/') {
-  throw new Error('KALM_SITE_ORIGIN must be an HTTP(S) origin without a path');
+  throw new Error('KALM_BASE_URL must be an HTTP(S) origin without a path');
 }
-export const version = pkg.kalmVersion;
+export const version = process.env.KALM_SITE_VERSION || pkg.kalmVersion;
 export const siteUrl = path => new URL(path, origin).href;
+const configuredUrl = (name, fallback) => {
+  const url = new URL(process.env[name] || fallback);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`${name} must be an HTTP(S) URL`);
+  return url.href;
+};
+const markdownVariables = {
+  'base-url': origin.origin,
+  'site-version': version,
+  'skill-url': configuredUrl('KALM_SKILL_URL', siteUrl('/skills/kalm/SKILL.md')),
+  'agent-url': configuredUrl('KALM_AGENT_URL', siteUrl('/agent.md')),
+  'docs-url': configuredUrl('KALM_DOCS_URL', siteUrl('/docs/')),
+  'examples-url': configuredUrl('KALM_EXAMPLES_URL', siteUrl('/examples/')),
+  'learn-url': configuredUrl('KALM_LEARN_URL', siteUrl('/learn/')),
+};
+export const expandMarkdownVariables = text => text.replace(/\{\{([\w-]+)\}\}/g,
+  (placeholder, name) => markdownVariables[name] ?? placeholder);
 export const markdownPath = path => path === '/' ? '/index.md' : path.replace(/\/$/, '') + '.md';
 export const titleFor = title => title === 'Kalm' ? 'Kalm | A language for the JVM' : `${title} | Kalm`;
 export const homeDescription = 'Kalm is a JVM language with access to Java libraries. Learn the syntax, browse examples, and build your first project.';
@@ -26,9 +45,9 @@ export function pageDescription(route) {
 }
 
 export function sourceMarkdown(route) {
-  if (route.rawMarkdown !== undefined) return route.rawMarkdown;
+  if (route.rawMarkdown !== undefined) return expandMarkdownVariables(route.rawMarkdown);
   const body = route.content.trimStart();
-  return (body.startsWith('# ') ? body : `# ${route.title}\n\n${body}`).trimEnd() + '\n';
+  return expandMarkdownVariables((body.startsWith('# ') ? body : `# ${route.title}\n\n${body}`).trimEnd() + '\n');
 }
 
 export function manifest(pages) {

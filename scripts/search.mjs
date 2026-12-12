@@ -19,7 +19,7 @@ export function searchEntry(page, html) {
 
 export function searchPage() {
   return `<main id="main" tabindex="0" class="search-page">
-    <header class="article-header"><h1>Search Kalm</h1></header>
+    <h1 class="sr-only">Search</h1>
     <form class="search-form" role="search" action="/search/">
       <label class="sr-only" for="site-query">Search Kalm</label>
       <input id="site-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off">
@@ -32,29 +32,39 @@ export function searchPage() {
   </main>`;
 }
 
-export function searchDialog() {
-  return `<dialog class="search-dialog" aria-labelledby="search-dialog-title">
-    <div class="search-dialog-header">
-      <h2 id="search-dialog-title">Search Kalm</h2>
-      <button type="button" class="search-close" aria-label="Close search">${icon('x')}</button>
-    </div>
+function searchDialogHeader() {
+  return `<header class="search-dialog-header">
     <form class="search-form" role="search" action="/search/">
-      <label class="sr-only" for="dialog-query">Search Kalm</label>
+    <label class="sr-only" for="dialog-query">Search Kalm</label>
+    <div class="search-input-wrap">
       ${icon('search')}
-      <input id="dialog-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off" autofocus>
-      <button class="sr-only" type="submit">Search</button>
+      <input id="dialog-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off">
+    </div>
+    <button type="button" class="search-close" aria-label="Close search">${icon('x')}</button>
+    <button class="sr-only" type="submit">Search</button>
     </form>
-    <fieldset class="search-filters">
-      <legend class="sr-only">Search in</legend>
-      <label><input type="radio" name="search-section" value="all" checked><span>All</span></label>
-      <label><input type="radio" name="search-section" value="docs"><span>Docs</span></label>
-      <label><input type="radio" name="search-section" value="examples"><span>Examples</span></label>
-      <label><input type="radio" name="search-section" value="learn"><span>Learn</span></label>
-    </fieldset>
-    <div class="search-dialog-content">
-      <p class="search-status" role="status" aria-live="polite"></p>
-      <ol class="search-results" aria-label="Search results"></ol>
-      <button class="button search-more" type="button" hidden>Show more results</button>
+  </header>`;
+}
+
+export function searchDialog() {
+  return `<dialog class="search-dialog" aria-label="Search Kalm">
+    ${searchDialogHeader()}
+    <div class="search-dialog-body">
+      <div class="search-toolbar">
+        <fieldset class="search-filters">
+          <legend class="sr-only">Search in</legend>
+          <label><input type="radio" name="search-section" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="search-section" value="docs"><span>Docs</span></label>
+          <label><input type="radio" name="search-section" value="examples"><span>Examples</span></label>
+          <label><input type="radio" name="search-section" value="learn"><span>Learn</span></label>
+        </fieldset>
+        <p class="search-result-count" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <div class="search-dialog-content">
+        <p class="search-status" role="status" aria-live="polite" hidden></p>
+        <ol class="search-results" aria-label="Search results"></ol>
+        <button class="button search-more" type="button" hidden>Show more results</button>
+      </div>
     </div>
   </dialog>`;
 }

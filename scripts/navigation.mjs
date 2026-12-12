@@ -4,7 +4,7 @@ import { icon } from '../shared/icons.mjs';
 
 export function mainNavigation(section) {
   return `<nav id="site-navigation" class="nav-links" aria-label="Main navigation">${sectionLinks.map(item =>
-    `<a href="${item.path}"${section === item.section ? ' aria-current="page"' : ''}>${icon(item.icon)}<span>${item.title}</span></a>`).join('')}</nav>`;
+    `<a href="${item.path}"${item.section === 'search' ? ' class="nav-search" aria-label="Search"' : ''}${section === item.section ? ' aria-current="page"' : ''}>${icon(item.icon)}<span${item.section === 'search' ? ' class="sr-only"' : ''}>${item.title}</span></a>`).join('')}</nav>`;
 }
 export function sidebar(route) {
   const items = routes.filter(item => item.section === route.section);
