@@ -6,6 +6,7 @@ import { layout, article } from './layout.mjs';
 import { home } from './home.mjs';
 import { redirects, redirectPage } from './redirects.mjs';
 import { validateContent, validateCatalog } from './validate-content.mjs';
+import { renderLearn } from './learn.mjs';
 
 validateContent(routes);
 validateCatalog(routes);
@@ -18,6 +19,6 @@ function output(path, html) {
 }
 output('/', layout('Kalm', home()));
 for (const route of routes) output(route.path, layout(route.title,
-  article(route, markdown(route.content, route.source)), route.section));
+  article(route, markdown(route.content, route.source), renderLearn(route, routes)), route.section));
 for (const [path, target] of redirects()) output(path, redirectPage(target));
 console.log(`Generated ${routes.length + 1} Markdown pages and ${redirects().length} redirects.`);

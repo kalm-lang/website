@@ -44,7 +44,7 @@ export function layout(title, body, section = '') {
 </body>
 </html>`;
 }
-export function article(route, body) {
+export function article(route, body, feature = '') {
   const languageIndex = '/docs/from-another-language/';
   const articleStyle = route.section === 'examples' ? ' example-article'
     : route.path === languageIndex ? ' language-index'
@@ -53,7 +53,7 @@ export function article(route, body) {
     <aside class="sidebar" data-section="${route.section}">${sidebar(route)}</aside><script>(${restoreSidebar.toString()})(${JSON.stringify(route.section)},true)</script>
     <article class="article${articleStyle}">
       <header class="article-header"><h1>${escape(route.title)}</h1></header>
-      <div class="prose">${body}</div>${lessonNavigation(route)}
+      ${route.questions ? feature : ''}<div class="prose">${body}</div>${route.questions ? '' : feature}${lessonNavigation(route)}
     </article>
   </main>`;
 }

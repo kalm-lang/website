@@ -1,4 +1,4 @@
-import {routes} from './routes.mjs';
+import {learningPath, routes} from './routes.mjs';
 import {specificationAliases} from './content.mjs';
 import {escape} from './code.mjs';
 import {layout} from './layout.mjs';
@@ -10,11 +10,11 @@ export function redirects() {
   return [
     ...specificationAliases.filter(([path, target]) => path !== target),
     ['/docs/', '/docs/quick-start/'], ['/docs/specification/', specification?.path],
-    ['/docs/audit/', '/docs/status/'], ['/tutorial/', '/learn/'],
+    ['/docs/audit/', '/docs/status/'], ['/tutorial/', learningPath],
     ...['01-hello', '02-values', '03-models', '04-interop', '05-tasks', '06-report'].map((slug, index) =>
       [`/tutorial/${slug}/`, lesson([1, 2, 6, 7, 8, 8][index])]),
     ['/examples/hello/', '/examples/functions/'], ['/examples/mixed/', '/examples/java-calls/'],
-    ['/examples/task-report/', '/learn/'],
+    ['/examples/task-report/', learningPath],
     ['/examples/choose/', '/examples/match/'],
   ].filter(([, target]) => routes.some(route => route.path === target));
 }

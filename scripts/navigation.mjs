@@ -1,5 +1,5 @@
 import { escape } from './code.mjs';
-import { routes, sectionLinks } from './routes.mjs';
+import { learningPath, routes, sectionLinks } from './routes.mjs';
 import { icon } from '../shared/icons.mjs';
 
 export function mainNavigation(section) {
@@ -9,7 +9,7 @@ export function mainNavigation(section) {
 export function sidebar(route) {
   const items = routes.filter(item => item.section === route.section);
   const groups = route.section === 'docs' ? ['Handbook', 'Specifications'] : [...new Set(items.map(item => item.group))];
-  const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learning path' };
+  const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learn topics' };
   const symbols = { docs: 'book-open', examples: 'code-xml', learn: 'route' };
   return `<details id="section-navigation" class="section-navigation" open>
     <summary class="section-menu" aria-label="${names[route.section]}">${icon(symbols[route.section])}
@@ -38,6 +38,6 @@ export function lessonNavigation(route) {
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
   return `<nav class="lesson-navigation" aria-label="Learning path">
-    <a href="${previous?.path ?? '/learn/'}">${icon('arrow-left')}<span>${escape(previous?.title ?? 'Learning path')}</span></a>
+    <a href="${previous?.path ?? learningPath}">${icon('arrow-left')}<span>${escape(previous?.title ?? 'Learning path')}</span></a>
     <a href="${next?.path ?? '/learn/complete/'}"><span>${escape(next?.title ?? 'Finish the path')}</span>${icon('arrow-right')}</a></nav>`;
 }

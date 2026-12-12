@@ -14,3 +14,4 @@ export const sectionLinks = [
   { section: 'examples', path: '/examples/', title: 'examples', icon: 'code-xml' },
   { section: 'learn', path: '/learn/', title: 'learn', icon: 'route' },
 ];
+export const learningPath = routes.find(route => route.path === '/learn/path/')?.path ?? '/learn/';

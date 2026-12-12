@@ -2,6 +2,7 @@ import {capabilities, contentFiles, contentRoot, readDocument} from './content.m
 import {escape} from './code.mjs';
 import {markdown} from './render.mjs';
 import {icon} from '../shared/icons.mjs';
+import {learningPath} from './routes.mjs';
 
 function dialectText(kalm, kalms) {
   return kalms && capabilities.dialect ? `<span class="reserved-dialects"><span class="dialect-content" data-dialect="kalm">${escape(kalm)}</span><span class="dialect-content" data-dialect="kalms">${escape(kalms)}</span></span>` : escape(kalm);
@@ -68,7 +69,7 @@ export function home() {
       <div class="section-heading"><h2 id="learn-kalm">Learn Kalm</h2></div>
       <div class="start-content">
         <p>${dialectText('Start with a word counter. Add file input, handle errors, and finish with tests. Eight small steps, one useful program.', 'Start with a word counter in a single script. Add file input and handle errors, then explore project mode for reusable APIs and native tests.')}</p>
-        <a class="button" data-home-navigation href="/learn/">Follow the learning path ${icon('arrow-right')}</a>
+        <a class="button" data-home-navigation href="${learningPath}">Follow the learning path ${icon('arrow-right')}</a>
       </div>
     </section>
   </main>`;

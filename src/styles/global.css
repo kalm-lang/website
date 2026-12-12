@@ -3,6 +3,7 @@
 @import './home.css';
 @import '/src/styles/setup.css';
 @import './articles.css';
+@import './learn.css';
 @import './content.css';
 @import './components.css';
 @import './code.css';
