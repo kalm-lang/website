@@ -11,8 +11,10 @@ function noteCard(note, index) {
   const dialogId = `note-${index}-dialog`;
   return `<article class="feature">
     <a class="feature-trigger" href="${escape(note.doc)}" aria-haspopup="dialog" aria-controls="${dialogId}">
-      <span class="feature-meta"><span class="feature-symbol">${icon(note.icon)}</span></span>
-      <span class="feature-title">${dialectText(note.title, note.scriptTitle)}</span>
+      <span class="feature-heading">
+        <span class="feature-symbol">${icon(note.icon)}</span>
+        <span class="feature-title">${dialectText(note.title, note.scriptTitle)}</span>
+      </span>
       <span class="feature-description">${dialectText(note.description, note.scriptDescription)}</span>
     </a>
     <dialog class="feature-dialog" id="${dialogId}" aria-labelledby="${dialogId}-title">
