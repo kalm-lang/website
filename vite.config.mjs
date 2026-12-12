@@ -47,7 +47,12 @@ function cleanRoutes() {
     name: 'kalm-clean-routes',
     configureServer(server) {
       install(server.middlewares, server.config.root, server.config.publicDir);
-      return () => server.middlewares.use(missingPage(server.config.root, html => server.transformIndexHtml('/404.html', html)));
+      const respond = missingPage(server.config.root, html => server.transformIndexHtml('/404.html', html));
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0];
+        if (path.startsWith('/@') || /\.[^/]+$/.test(path) && !path.endsWith('.html')) return next();
+        return respond(req, res, next);
+      });
     },
     configurePreviewServer(server) {
       const root = resolve(server.config.root, server.config.build.outDir);

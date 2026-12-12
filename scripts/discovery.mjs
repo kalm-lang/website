@@ -76,20 +76,23 @@ export function sitemap(pages) {
           .sort((a, b) => b.path.length - a.path.length)[0];
       return { page, parent: parent?.path };
     });
-    if (section === 'Site') return `<section><h2>Site</h2>${renderTree(entries)}</section>`;
+    if (section === 'Site') return '';
     const subsets = Map.groupBy(entries.filter(entry => !entry.parent), ({ page }) =>
       section === 'Documentation' ? page.group : section);
-    return `<section><h2>${section}</h2>${[...subsets].map(([group, roots], index) => {
+    return `<section id="map-${section.toLowerCase()}"><h2>${section}</h2>${[...subsets].map(([group, roots], index) => {
       const rootPaths = new Set(roots.map(({ page }) => page.path));
       const branch = entries.filter(entry => entry.parent || rootPaths.has(entry.page.path));
-      return `<details${section === 'Documentation' && index === 0 ? ' open' : ''}><summary>${escape(group === section ? 'Browse pages' : group)}</summary>
+      return `<details${section !== 'Examples' && index === 0 ? ' open' : ''}><summary>${escape(group === section ? 'Browse pages' : group)}</summary>
         ${renderTree(branch)}</details>`;
     }).join('')}</section>`;
   }).join('');
   return `<main id="main" tabindex="0" class="sitemap-page"><header class="article-header"><h1>Site map</h1></header>
-    <div class="prose"><p>Browse the Kalm website or open a page as Markdown.</p>
-      <p><a href="/sitemap.xml">XML sitemap</a></p>
+    <div class="sitemap-body"><p>Browse Kalm’s documentation, lessons, and examples.</p>
+      <nav class="sitemap-jumps" aria-label="Jump to a section">
+        <a href="#map-documentation">Documentation</a><a href="#map-learn">Learn</a><a href="#map-examples">Examples</a>
+      </nav>
       <nav class="sitemap-sections" aria-label="Site map">${sections}</nav>
+      <p class="sitemap-utilities"><a href="/">Kalm home</a> <a href="/sitemap.xml">XML sitemap</a></p>
     </div></main>`;
 }
 
