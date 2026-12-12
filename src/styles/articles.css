@@ -25,6 +25,13 @@
 .sidebar a:hover { background: var(--soft); }
 .sidebar a[aria-current='page'] { color: var(--accent); border-left-color: var(--accent); background: var(--soft); }
 .article { min-width: 0; max-width: 52rem; }
+.language-index .prose > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .85rem; padding: 0; list-style: none; }
+.language-index .prose > ul > li { display: flex; min-width: 0; margin: 0; }
+.language-index .prose > ul a { flex: 1; display: block; padding: 1rem 1.15rem; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--muted); text-decoration: none; font-size: .9rem; }
+.language-index .prose > ul a:hover { border-color: var(--accent); }
+.language-index .prose > ul a strong { display: block; margin-bottom: .2rem; color: var(--ink); font-size: 1.05rem; }
 .article-header { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 2rem; }
 .article-header h1 { font: 400 clamp(2rem, 4vw, 3.25rem)/1.15 var(--heading); letter-spacing: -.03em; margin: 0; overflow-wrap: anywhere; }
 .example-article { max-width: 46rem; }

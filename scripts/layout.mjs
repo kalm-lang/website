@@ -45,9 +45,13 @@ export function layout(title, body, section = '') {
 </html>`;
 }
 export function article(route, body) {
+  const languageIndex = '/docs/from-another-language/';
+  const articleStyle = route.section === 'examples' ? ' example-article'
+    : route.path === languageIndex ? ' language-index'
+    : route.path.startsWith(languageIndex) ? ' language-entry' : '';
   return `<main id="main" tabindex="0" class="page-layout">
     <aside class="sidebar" data-section="${route.section}">${sidebar(route)}</aside><script>(${restoreSidebar.toString()})(${JSON.stringify(route.section)},true)</script>
-    <article class="article${route.section === 'examples' ? ' example-article' : ''}">
+    <article class="article${articleStyle}">
       <header class="article-header"><h1>${escape(route.title)}</h1></header>
       <div class="prose">${body}</div>${lessonNavigation(route)}
     </article>

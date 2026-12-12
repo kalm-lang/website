@@ -11,6 +11,10 @@ html[data-js-enhanced] kalm-code-compare:not([data-home]):has([role='tablist']) 
 .comparison-panes > section { min-width: 0; }
 kalm-code-compare[data-layout='split'] .comparison-panes { gap: .75rem; }
 kalm-code-compare[data-layout='split']:not([data-stacked='true']) .comparison-panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.language-entry kalm-code-compare[data-layout='split'] .comparison-panes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.language-entry .comparison-panes > section > kalm-code-block { height: 100%; }
 kalm-code-compare[data-policy*='showcase'], .feature-dialog kalm-code-compare[data-layout='split'] { border: 0; border-radius: 0; background: transparent; }
 kalm-code-compare[data-policy*='showcase'] .comparison-panes > section > kalm-code-block,
 .feature-dialog kalm-code-compare[data-layout='split'] .comparison-panes > section > kalm-code-block { border: 1px solid var(--line); border-radius: 8px; }
