@@ -32,6 +32,11 @@
   border-radius: 10px; background: var(--surface); color: var(--muted); text-decoration: none; font-size: .9rem; }
 .language-index .prose > ul a:hover { border-color: var(--accent); }
 .language-index .prose > ul a strong { display: block; margin-bottom: .2rem; color: var(--ink); font-size: 1.05rem; }
+.language-entry { max-width: 60rem; }
+.language-entry .prose > p { max-width: 65ch; }
+.language-entry .prose > p:first-child { font-size: 1.12rem; color: var(--muted); }
+.language-entry .prose > h2 { margin: 3rem 0 .65rem; }
+.language-entry .prose > h2 + p { margin: 0 0 1rem; }
 .article-header { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 2rem; }
 .article-header h1 { font: 400 clamp(2rem, 4vw, 3.25rem)/1.15 var(--heading); letter-spacing: -.03em; margin: 0; overflow-wrap: anywhere; }
 .example-article { max-width: 46rem; }
