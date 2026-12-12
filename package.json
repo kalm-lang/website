@@ -1,6 +1,7 @@
 {
   "name": "kalm-website",
   "version": "1.2.0",
+  "homepage": "https://kalm.tcraft.link/",
   "private": true,
   "type": "module",
   "engines": {

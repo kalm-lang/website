@@ -91,6 +91,22 @@ sidebar; Docs always uses Handbook and Specifications. Learn lessons also have a
 consecutive `lesson` number. Optional `navSection` groups articles under their Handbook parent.
 The footer version comes from the pinned `kalmVersion` in package.json.
 
+## URLs and discovery
+
+Rendered pages use directory URLs such as `/docs/quick-start/`. Every Markdown-backed route also publishes a static Markdown file beside the directory, such as `/docs/quick-start.md`. A Markdown-backed section root uses the same rule (`/examples.md`), and an optional packaged `content/home/index.md` or `content/index.md` publishes at `/index.md`. The homepage currently uses separate component content rather than an index document.
+
+The build derives the [HTML site map](/sitemap/), XML sitemap, robots file, agent guides, and agent index from these same routes. Site integration content for AI setup and the shared agent workflow lives in `content/` here. Set `KALM_SITE_ORIGIN` when building for another public origin, or to `http://localhost:5173` to make absolute links in the agent files point to the local site. Otherwise the package homepage supplies the canonical origin.
+
+Production hosting should serve directory indexes and real 404s for missing paths. Serve `.md` as UTF-8 Markdown and send `X-Robots-Tag: noindex` for Markdown files so search engines prefer the HTML pages. Let crawlers request Markdown so they can see the header. On Apache with `mod_mime` and `mod_headers`, add the following to the existing site configuration, which is managed separately from the FTP upload:
+
+```apache
+AddType text/markdown .md
+AddCharset UTF-8 .md
+<FilesMatch "\.md$">
+    Header set X-Robots-Tag "noindex"
+</FilesMatch>
+```
+
 Homepage notes also declare an `icon` from the curated Lucide set in
 `shared/icons.mjs` and a `doc` website URL. Icons and code headers render at build
 time; browser controls enhance that HTML. On mobile, a Topics button in the sticky

@@ -20,6 +20,6 @@ export function redirects() {
 }
 export function redirectPage(target) {
   return layout('Continue to Kalm', `<main id="main" tabindex="0" class="redirect"><h1>This page has moved</h1>
-    <p><a href="${escape(target)}">Continue ${icon('arrow-right')}</a></p></main>`)
+    <p><a href="${escape(target)}">Continue ${icon('arrow-right')}</a></p></main>`, '', false, { path: target, redirect: true })
     .replace('<head>', `<head><meta http-equiv="refresh" content="0;url=${escape(target)}">`);
 }

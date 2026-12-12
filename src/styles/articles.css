@@ -92,3 +92,12 @@
   .lesson-navigation { flex-direction: column; align-items: stretch; margin-top: 2rem; gap: .5rem; }
   .lesson-navigation a:last-child { justify-content: flex-end; }
 }
+.sitemap-page { width: min(100%, 76rem); margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem) 0; }
+.sitemap-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start; gap: 1.25rem; margin-top: 2rem; }
+.sitemap-sections section { padding: 1.25rem; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); }
+.sitemap-sections section h2 { margin-top: 0; }
+.sitemap-sections section ul { margin-bottom: 0; }
+.sitemap-source { margin-inline-start: .5rem; font: .75rem/1.5 var(--mono); }
