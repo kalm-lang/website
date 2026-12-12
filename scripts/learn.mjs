@@ -32,11 +32,11 @@ function validateQuiz(route) {
 
 function learnCard(route, symbol) {
   const difficulty = route.difficulty;
-  return `<a class="learn-card" href="${escape(route.path)}"${difficulty ? ` data-quiz-link="${revisionOf(route.questions)}" data-length="${route.questions.length}"` : ''}>
-    <span class="learn-card-icon">${icon(symbol)}</span>
+  return `<a class="learn-card feature" href="${escape(route.path)}"${difficulty ? ` data-quiz-link="${revisionOf(route.questions)}" data-length="${route.questions.length}"` : ''}>
+    <span class="feature-symbol">${icon(symbol)}</span>
     <div class="learn-card-body">
-      <h2>${escape(route.title)}</h2>
-      <p>${escape(route.description)}</p>
+      <h2 class="feature-title">${escape(route.title)}</h2>
+      <p class="feature-description">${escape(route.description)}</p>
       ${difficulty ? `<span class="learn-card-meta"><span class="quiz-level" data-level="${difficulty.toLowerCase()}">${difficulty}</span><span>${route.questions.length} questions</span><span data-quiz-status hidden></span></span>` : ''}
     </div>
     ${icon('arrow-right')}
@@ -105,7 +105,7 @@ function renderQuestion(question) {
       <fieldset aria-labelledby="quiz-prompt" class="quiz-options">
         ${kind === 'text' ? `<label class="quiz-written">Your answer
           <input name="response" type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </label>` : options.map((option, i) => `<label class="quiz-option">
+        </label>` : options.map((option, i) => `<label class="button quiz-option">
           <input type="${kind === 'single' ? 'radio' : 'checkbox'}" name="response" value="${i}">
           <span>${escape(option)}</span>
         </label>`).join('')}
