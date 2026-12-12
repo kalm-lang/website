@@ -10,7 +10,7 @@ import {applyPreferences} from '../shared/preferences.mjs';
 import {setupWizard} from './setup-wizard.mjs';
 
 const version = JSON.parse(readFileSync(resolve(repository, 'package.json'), 'utf8')).kalmVersion;
-export function layout(title, body, section = '') {
+export function layout(title, body, section = '', quiz = false) {
   return `<!doctype html>
 <html lang="en" data-code-capabilities="${escape(JSON.stringify(capabilities))}">
 <head>
@@ -23,7 +23,7 @@ export function layout(title, body, section = '') {
   <link rel="stylesheet" href="/src/styles/global.css">
   <script type="module" src="/src/main.ts"></script>
 </head>
-<body>
+<body${quiz ? ' class="quiz-page"' : ''}>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
@@ -34,7 +34,7 @@ export function layout(title, body, section = '') {
       title="Settings" aria-expanded="false" aria-controls="settings-popover">${icon('settings')}</button></kalm-settings-menu>
     </div>
   </header>
-  ${setupWizard()}
+  ${quiz ? '' : setupWizard()}
   ${body}
   <footer class="site-footer">
     <a href="https://github.com/kalm-lang">github.com/kalm-lang</a>
@@ -45,6 +45,11 @@ export function layout(title, body, section = '') {
 </html>`;
 }
 export function article(route, body, feature = '') {
+  if (route.questions) {
+    return `<main id="main" tabindex="0" class="quiz-main">
+      <h1 class="sr-only">${escape(route.title)}</h1>${feature}
+    </main>`;
+  }
   const languageIndex = '/docs/from-another-language/';
   const articleStyle = route.section === 'examples' ? ' example-article'
     : route.path === languageIndex ? ' language-index'
@@ -53,7 +58,7 @@ export function article(route, body, feature = '') {
     <aside class="sidebar" data-section="${route.section}">${sidebar(route)}</aside><script>(${restoreSidebar.toString()})(${JSON.stringify(route.section)},true)</script>
     <article class="article${articleStyle}">
       <header class="article-header"><h1>${escape(route.title)}</h1></header>
-      ${route.questions ? feature : ''}<div class="prose">${body}</div>${route.questions ? '' : feature}${lessonNavigation(route)}
+      <div class="prose">${body}</div>${feature}${lessonNavigation(route)}
     </article>
   </main>`;
 }

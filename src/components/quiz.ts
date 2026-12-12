@@ -1,5 +1,10 @@
 type QuizResponse = string | string[];
-type Attempt = { revision: string; answers: QuizResponse[]; reviewing: boolean; draft?: QuizResponse };
+type Attempt = {
+  revision: string;
+  answers: (QuizResponse | null)[];
+  drafts: (QuizResponse | null)[];
+  index: number;
+};
 
 const storageKey = (path: string) => `kalm:quiz:${path}`;
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
@@ -9,17 +14,26 @@ const isResponse = (value: unknown): value is QuizResponse =>
 function readAttempt(path: string, revision: string, length: number): Attempt | undefined {
   try {
     const value = JSON.parse(sessionStorage.getItem(storageKey(path)) ?? 'null');
-    if (value?.revision === revision && Array.isArray(value.answers) &&
-        value.answers.length <= length && value.answers.every(isResponse) &&
-        typeof value.reviewing === 'boolean' && (!value.reviewing || value.answers.length > 0) &&
-        (value.draft === undefined || isResponse(value.draft))) return value;
+    const validResponses = (items: unknown) => Array.isArray(items) &&
+      items.length <= length && items.every(item => item === null || isResponse(item));
+    if (value?.revision !== revision || !validResponses(value.answers)) return;
+    if (Number.isInteger(value.index) && value.index >= 0 && value.index <= length &&
+        validResponses(value.drafts)) return value;
+    // Resume attempts created before questions could be visited out of order.
+    if (typeof value.reviewing === 'boolean') {
+      const index = Math.max(0, value.answers.length - Number(value.reviewing));
+      const drafts = Array<QuizResponse | null>(index).fill(null);
+      if (index < length && isResponse(value.draft)) drafts.push(value.draft);
+      return {revision, answers: value.answers, drafts, index};
+    }
   } catch { /* The quiz still works if storage is unavailable. */ }
 }
 
 class KalmQuiz extends HTMLElement {
   private shell!: HTMLElement;
   private stage!: HTMLElement;
-  private progress!: HTMLElement;
+  private jump!: HTMLSelectElement;
+  private meter!: HTMLProgressElement;
   private reset!: HTMLElement;
   private restart!: HTMLButtonElement;
   private questions!: HTMLTemplateElement[];
@@ -31,11 +45,13 @@ class KalmQuiz extends HTMLElement {
     this.path = this.dataset.path!;
     this.shell = this.querySelector('.quiz-shell')!;
     this.stage = this.querySelector('[data-stage]')!;
-    this.progress = this.querySelector('[data-progress]')!;
+    this.jump = this.querySelector('[data-jump]')!;
+    this.meter = this.querySelector('[data-meter]')!;
     this.reset = this.querySelector('[data-reset]')!;
     this.restart = this.querySelector('[data-restart]')!;
     this.questions = [...this.querySelectorAll<HTMLTemplateElement>('[data-question]')];
     this.attempt = readAttempt(this.path, this.dataset.revision!, this.questions.length) ?? this.newAttempt();
+    this.jump.addEventListener('change', () => this.goTo(Number(this.jump.value)));
     this.restart.addEventListener('click', () => {
       this.showReset(true);
       this.reset.querySelector<HTMLButtonElement>('[data-cancel]')!.focus();
@@ -60,7 +76,7 @@ class KalmQuiz extends HTMLElement {
   }
 
   private newAttempt(): Attempt {
-    return { revision: this.dataset.revision!, answers: [], reviewing: false };
+    return { revision: this.dataset.revision!, answers: [], drafts: [], index: 0 };
   }
 
   private save() {
@@ -78,6 +94,7 @@ class KalmQuiz extends HTMLElement {
   private correct(index: number) {
     const question = this.questions[index];
     const answer = this.attempt.answers[index];
+    if (answer == null) return false;
     const expected = JSON.parse(question.dataset.answer!) as string[] | number[];
     if (typeof answer === 'string') {
       return question.dataset.kind === 'text' && (expected as string[]).some(value => normalize(value) === normalize(answer));
@@ -86,21 +103,32 @@ class KalmQuiz extends HTMLElement {
       (expected as number[]).every(value => answer.includes(String(value)));
   }
 
-  private render(moveFocus = false) {
-    const {answers, reviewing} = this.attempt;
-    const index = answers.length - Number(reviewing);
+  private goTo(index: number) {
+    this.stage.dataset.direction = index < this.attempt.index ? 'back' : 'forward';
+    this.attempt.index = index;
+    this.showReset(false);
+    this.save();
+    this.render(true);
+  }
+
+  private updateProgress() {
+    const {answers, index} = this.attempt;
     const count = this.questions.length;
+    const options = this.questions.map((_, i) => new Option(
+      `Question ${i + 1} of ${count}${answers[i] != null && i !== index ? ' · answered' : ''}`, String(i)));
+    if (index === count) options.push(new Option('Results', String(count)));
+    this.jump.replaceChildren(...options);
+    this.jump.value = String(index);
+    this.meter.value = answers.filter(answer => answer != null).length;
+  }
+
+  private render(moveFocus = false) {
+    const {index} = this.attempt;
     this.stage.replaceChildren();
-    const label = document.createElement('span');
-    label.textContent = index === count ? `${count} of ${count} answered` : `Question ${index + 1} of ${count}`;
-    const meter = document.createElement('progress');
-    meter.max = count;
-    meter.value = answers.length;
-    meter.setAttribute('aria-label', 'Questions answered');
-    this.progress.replaceChildren(label, meter);
-    if (index === count) this.renderResults();
+    this.updateProgress();
+    if (index === this.questions.length) this.renderResults();
     else this.renderQuestion(index);
-    if (moveFocus) this.stage.querySelector<HTMLElement>('[data-focus]')?.focus();
+    if (moveFocus) this.stage.querySelector<HTMLElement>('[data-focus]')?.focus({preventScroll: true});
   }
 
   private renderQuestion(index: number) {
@@ -110,8 +138,14 @@ class KalmQuiz extends HTMLElement {
     const inputs = [...form.querySelectorAll<HTMLInputElement>('input')];
     const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
     const text = template.dataset.kind === 'text';
-    const {reviewing, answers, draft} = this.attempt;
-    const response = reviewing ? answers[index] : draft;
+    const {answers, drafts} = this.attempt;
+    const response = answers[index] ?? drafts[index];
+    const back = form.querySelector<HTMLButtonElement>('[data-back]')!;
+    const next = form.querySelector<HTMLButtonElement>('[data-next]')!;
+    back.disabled = index === 0;
+    back.addEventListener('click', () => this.goTo(index - 1));
+    next.textContent = index === this.questions.length - 1 ? 'See results' : 'Skip';
+    next.addEventListener('click', () => this.goTo(index + 1));
     for (const input of inputs) {
       if (text && typeof response === 'string') input.value = response;
       else if (Array.isArray(response)) input.checked = response.includes(input.value);
@@ -122,25 +156,26 @@ class KalmQuiz extends HTMLElement {
       submit.disabled = typeof current === 'string' ? !normalize(current) : !current.length;
     };
     updateSubmit();
-    if (reviewing) {
-      form.classList.remove('quiz-enter');
+    if (answers[index] != null) {
       this.showFeedback(form, template, index);
       return;
     }
     form.addEventListener('input', () => {
-      this.attempt.draft = readResponse();
+      drafts[index] = readResponse();
       this.save();
       updateSubmit();
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (this.attempt.reviewing || submit.disabled) return;
-      this.attempt.answers.push(readResponse());
-      this.attempt.reviewing = true;
-      delete this.attempt.draft;
+      if (answers[index] != null || submit.disabled) return;
+      answers[index] = readResponse();
+      drafts[index] = null;
       this.save();
-      this.render();
-      this.stage.querySelector<HTMLElement>('[data-feedback]')!.focus();
+      this.updateProgress();
+      this.showFeedback(form, template, index);
+      const feedback = form.querySelector<HTMLElement>('[data-feedback]')!;
+      feedback.focus({preventScroll: true});
+      feedback.scrollIntoView({block: 'nearest'});
     });
   }
 
@@ -159,13 +194,8 @@ class KalmQuiz extends HTMLElement {
     feedback.hidden = false;
     form.querySelector<HTMLButtonElement>('[type=submit]')!.hidden = true;
     const next = form.querySelector<HTMLButtonElement>('[data-next]')!;
-    next.hidden = false;
-    if (index === this.questions.length - 1) next.textContent = 'See results';
-    next.addEventListener('click', () => {
-      this.attempt.reviewing = false;
-      this.save();
-      this.render(true);
-    });
+    next.className = 'button primary';
+    next.textContent = index === this.questions.length - 1 ? 'See results' : 'Next question';
   }
 
   private renderResults() {
@@ -178,14 +208,16 @@ class KalmQuiz extends HTMLElement {
       const item = document.createElement('li');
       const detail = document.createElement('details');
       const summary = document.createElement('summary');
-      summary.textContent = `${correct ? 'Correct' : 'Missed'} · ${question.content.querySelector('h2')!.textContent}`;
+      const status = this.attempt.answers[index] == null ? 'Skipped' : correct ? 'Correct' : 'Missed';
+      summary.textContent = `${status} · ${question.content.querySelector('h2')!.textContent}`;
       const feedback = question.content.querySelector('[data-feedback]')!;
       detail.append(summary, feedback.querySelector('[data-expected]')!.cloneNode(true),
         feedback.querySelector('[data-explanation]')!.cloneNode(true));
       item.append(detail);
       recap.append(item);
     });
-    this.stage.querySelector('[data-score]')!.textContent = `${score} of ${this.questions.length} correct`;
+    const skipped = this.questions.filter((_, i) => this.attempt.answers[i] == null).length;
+    this.stage.querySelector('[data-score]')!.textContent = `${score} of ${this.questions.length} correct${skipped ? ` · ${skipped} skipped` : ''}`;
     this.stage.querySelector('[data-retry]')!.addEventListener('click', () => this.restartQuiz());
   }
 }
@@ -197,10 +229,11 @@ function updateQuizDirectory() {
     const status = link.querySelector<HTMLElement>('[data-quiz-status]')!;
     const length = Number(link.dataset.length);
     const attempt = readAttempt(link.pathname, link.dataset.quizLink!, length);
-    status.hidden = !attempt?.answers.length && !attempt?.draft?.length;
+    const answered = attempt?.answers.filter(answer => answer != null).length ?? 0;
+    status.hidden = !answered && !attempt?.index && !attempt?.drafts.some(draft => draft?.length);
     if (attempt) {
-      status.textContent = attempt.answers.length === length && !attempt.reviewing
-        ? 'Completed' : `Resume · ${attempt.answers.length}/${length} answered`;
+      status.textContent = attempt.index === length
+        ? 'Results' : `Resume · ${answered}/${length} answered`;
     }
   }
 }

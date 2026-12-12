@@ -19,6 +19,6 @@ function output(path, html) {
 }
 output('/', layout('Kalm', home()));
 for (const route of routes) output(route.path, layout(route.title,
-  article(route, markdown(route.content, route.source), renderLearn(route, routes)), route.section));
+  article(route, markdown(route.content, route.source), renderLearn(route, routes)), route.section, Boolean(route.questions)));
 for (const [path, target] of redirects()) output(path, redirectPage(target));
 console.log(`Generated ${routes.length + 1} Markdown pages and ${redirects().length} redirects.`);

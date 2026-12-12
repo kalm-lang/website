@@ -64,7 +64,7 @@ export function renderLearn(route, routes) {
     <div class="quiz-shell" hidden>
       <div class="quiz-toolbar">
         <a href="/learn/quizzes/">${icon('arrow-left')} All quizzes</a>
-        <span class="quiz-level" data-level="${route.difficulty.toLowerCase()}">${route.difficulty}</span>
+        <span class="quiz-topic">${escape(route.title)}</span>
         <button type="button" class="quiz-text-button" data-restart aria-expanded="false" aria-controls="quiz-reset">Restart</button>
       </div>
       <div class="quiz-reset" id="quiz-reset" data-reset hidden>
@@ -72,7 +72,10 @@ export function renderLearn(route, routes) {
         <button type="button" class="button" data-confirm>Restart quiz</button>
         <button type="button" class="quiz-text-button" data-cancel>Keep going</button>
       </div>
-      <div data-progress class="quiz-progress" aria-label="Quiz progress"></div>
+      <div class="quiz-progress">
+        <select data-jump aria-label="Jump to question"></select>
+        <progress data-meter max="${route.questions.length}" value="0" aria-label="Questions answered"></progress>
+      </div>
       <div data-stage></div>
     </div>
     ${route.questions.map(renderQuestion).join('')}
@@ -87,8 +90,9 @@ export function renderLearn(route, routes) {
           <button type="button" class="button primary" data-retry>Play again</button>
           <a class="button" href="/learn/quizzes/">More quizzes ${icon('arrow-right')}</a>
         </div>
-        <h3>Answer recap</h3>
-        <ol class="quiz-recap" data-recap></ol>
+        <details class="quiz-review"><summary>Answer recap</summary>
+          <ol class="quiz-recap" data-recap></ol>
+        </details>
       </section>
     </template>
   </kalm-quiz>`;
@@ -99,7 +103,8 @@ function renderQuestion(question) {
   const expected = kind === 'text' ? answer[0] : answer.map(i => options[i]).join(', ');
   return `<template data-question data-kind="${kind}" data-answer="${escape(JSON.stringify(answer))}">
     <form class="quiz-question quiz-enter">
-      <p class="quiz-instruction">${kinds[kind]}</p>
+      <div class="quiz-question-content" data-question-content>
+      ${kind === 'multiple' ? '<p class="quiz-instruction">Select all that apply</p>' : ''}
       <h2 tabindex="-1" id="quiz-prompt" data-focus>${escape(prompt)}</h2>
       ${snippet ? code(snippet, 'kalm', 'Kalm', '1.2') : ''}
       <fieldset aria-labelledby="quiz-prompt" class="quiz-options">
@@ -115,8 +120,12 @@ function renderQuestion(question) {
         <p data-expected>Correct answer <code>${escape(expected)}</code></p>
         <p data-explanation>${escape(explanation)}</p>
       </div>
-      <button type="submit" class="button primary quiz-submit" disabled>Check answer ${icon('check')}</button>
-      <button type="button" class="button primary quiz-submit" data-next hidden>Next question ${icon('arrow-right')}</button>
+      </div>
+      <div class="quiz-actions">
+        <button type="button" class="button" data-back>${icon('arrow-left')} Back</button>
+        <button type="button" class="quiz-text-button" data-next>Skip</button>
+        <button type="submit" class="button primary" disabled>Check answer ${icon('check')}</button>
+      </div>
     </form>
   </template>`;
 }
