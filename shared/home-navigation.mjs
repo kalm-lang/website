@@ -38,6 +38,8 @@ export function installHomeNavigation() {
   document.addEventListener('click', (event) => {
     const target = accept(event);
     if (!target) return;
+    if (target.origin === location.origin && target.pathname === '/search/' &&
+        document.querySelector('.search-dialog')?.open) return;
     forceFallback = target.origin === location.origin && target.pathname === '/';
     if (target.origin === location.origin) {
       try {

@@ -40,12 +40,13 @@ function rank(entries: Entry[], query: string) {
 }
 
 export function enhanceSearch() {
-  const form = document.querySelector<HTMLFormElement>('.search-form');
-  if (!form) return;
+  const dialog = document.querySelector<HTMLDialogElement>('.search-dialog');
+  if (!dialog) return;
+  const form = dialog.querySelector<HTMLFormElement>('.search-form')!;
   const input = form.querySelector<HTMLInputElement>('input')!;
-  const status = document.querySelector<HTMLElement>('.search-status')!;
-  const list = document.querySelector<HTMLOListElement>('.search-results')!;
-  const more = document.querySelector<HTMLButtonElement>('.search-more')!;
+  const status = dialog.querySelector<HTMLElement>('.search-status')!;
+  const list = dialog.querySelector<HTMLOListElement>('.search-results')!;
+  const more = dialog.querySelector<HTMLButtonElement>('.search-more')!;
   let index: Promise<Entry[]> | undefined;
   let revision = 0;
   let timer = 0;
@@ -69,15 +70,9 @@ export function enhanceSearch() {
     more.hidden = results.length <= limit;
   };
 
-  const run = async (updateUrl = true) => {
+  const run = async () => {
     const current = ++revision;
     const query = input.value.trim();
-    if (updateUrl) {
-      const url = new URL(location.href);
-      if (query) url.searchParams.set('q', query);
-      else url.searchParams.delete('q');
-      history.replaceState(history.state, '', url);
-    }
     results = [];
     limit = 15;
     show();
@@ -118,11 +113,31 @@ export function enhanceSearch() {
     show(start);
     list.children[start]?.querySelector('a')?.focus();
   });
-  const restore = () => {
-    clearTimeout(timer);
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.pathname !== '/search/') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!dialog.open) dialog.showModal();
+    input.focus();
+    void run();
+  }, true);
+  dialog.querySelector<HTMLButtonElement>('.search-close')!.addEventListener('click', () => dialog.close());
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  if (location.pathname === '/search/') {
     input.value = new URL(location.href).searchParams.get('q') ?? '';
-    void run(false);
-  };
-  window.addEventListener('popstate', restore);
-  restore();
+    dialog.showModal();
+    void run();
+  }
 }

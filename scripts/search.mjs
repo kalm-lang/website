@@ -31,3 +31,23 @@ export function searchPage() {
     <noscript><p>Enable JavaScript to search the site.</p></noscript>
   </main>`;
 }
+
+export function searchDialog() {
+  return `<dialog class="search-dialog" aria-labelledby="search-dialog-title">
+    <div class="search-dialog-header">
+      <h2 id="search-dialog-title">Search Kalm</h2>
+      <button type="button" class="search-close" aria-label="Close search">${icon('x')}</button>
+    </div>
+    <form class="search-form" role="search" action="/search/">
+      <label class="sr-only" for="dialog-query">Search Kalm</label>
+      ${icon('search')}
+      <input id="dialog-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off" autofocus>
+      <button class="sr-only" type="submit">Search</button>
+    </form>
+    <div class="search-dialog-content">
+      <p class="search-status" role="status" aria-live="polite"></p>
+      <ol class="search-results" aria-label="Search results"></ol>
+      <button class="button search-more" type="button" hidden>Show more results</button>
+    </div>
+  </dialog>`;
+}

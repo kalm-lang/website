@@ -7,6 +7,7 @@ import {icon} from '../shared/icons.mjs';
 import {applyPreferences} from '../shared/preferences.mjs';
 import {setupWizard} from './setup-wizard.mjs';
 import {homeDescription, markdownPath, siteUrl, titleFor, version} from './site.mjs';
+import {searchDialog} from './search.mjs';
 
 export function layout(title, body, section = '', quiz = false, page = {}) {
   const {path, raw, description = homeDescription, redirect = false, noindex = false, compact = false} = page;
@@ -45,6 +46,7 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
   </header>
   ${quiz || compact ? '' : setupWizard()}
   ${body}
+  ${searchDialog()}
   ${compact ? '' : `<footer class="site-footer">
     <a href="https://github.com/kalm-lang">github.com/kalm-lang</a>
     <a href="/sitemap.xml">XML sitemap</a>
