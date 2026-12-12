@@ -54,7 +54,7 @@ export function enhanceSearch() {
   let results: ReturnType<typeof rank> = [];
 
   const show = (start = 0) => {
-    if (!start) list.replaceChildren();
+    const fragment = document.createDocumentFragment();
     for (const { entry, best, excerpt } of results.slice(start, limit)) {
       const result = document.createElement('li');
       const link = document.createElement('a');
@@ -65,7 +65,12 @@ export function enhanceSearch() {
       const description = document.createElement('p');
       description.textContent = excerpt;
       result.append(category, link, description);
-      list.append(result);
+      fragment.append(result);
+    }
+    if (start) list.append(fragment);
+    else {
+      list.replaceChildren(fragment);
+      dialog.querySelector<HTMLElement>('.search-dialog-content')!.scrollTop = 0;
     }
     more.hidden = results.length <= limit;
   };
@@ -73,10 +78,10 @@ export function enhanceSearch() {
   const run = async () => {
     const current = ++revision;
     const query = input.value.trim();
-    results = [];
     limit = 15;
-    show();
     if (!query) {
+      results = [];
+      show();
       status.textContent = 'Try “nullable”, “formatter”, or “Java”.';
       return;
     }
@@ -97,7 +102,11 @@ export function enhanceSearch() {
         : 'No results. Try a different term or a shorter query.';
       show();
     } catch {
-      if (current === revision) status.textContent = 'Search is unavailable. Submit your search to try again.';
+      if (current === revision) {
+        results = [];
+        show();
+        status.textContent = 'Search is unavailable. Submit your search to try again.';
+      }
     }
   };
 
