@@ -26,6 +26,80 @@ function animateHomeArrival() {
       homeArrival = undefined;
     },
   });
+  if (window.scrollY > 1) {
+    const viewportCenter = window.scrollY + window.innerHeight / 2;
+    const entryDelay = (element: Element) => {
+      const bounds = element.getBoundingClientRect();
+      const center = window.scrollY + bounds.top + bounds.height / 2;
+      return {
+        delay: Math.abs(center - viewportCenter) / Math.max(1, window.innerHeight) * .32,
+        y: center < viewportCenter ? 1 : -1,
+      };
+    };
+    const addEntry = (
+      element: Element | null,
+      duration: number,
+      distance: number,
+      extra: gsap.TweenVars = {},
+      stagger = 0,
+      index = 0,
+    ) => {
+      if (!element) return;
+      const {delay, y} = entryDelay(element);
+      homeArrival!.fromTo(element,
+        {autoAlpha: 0, y: y * distance, ...extra},
+        {autoAlpha: 1, y: 0, duration, clearProps: 'opacity,visibility,transform,filter', ...('filter' in extra ? {filter: 'blur(0px)'} : {})},
+        delay + stagger * index,
+      );
+    };
+
+    addEntry(document.querySelector('.hero h1'), .85, 34, {filter: 'blur(8px)'});
+    addEntry(document.querySelector('.hero-description'), .62, 22);
+    document.querySelectorAll('.hero .actions .button').forEach((element, index) => addEntry(element, .56, 18, {}, .1, index));
+    addEntry(document.querySelector('.hero-sample'), 1, 38, {scale: .965, rotateY: -5, transformPerspective: 1200});
+    addEntry(document.querySelector('.notes-section .section-heading'), .65, 24);
+    document.querySelectorAll('.feature').forEach((element, index) => addEntry(element, .65, 24, {}, .075, index));
+    addEntry(document.querySelector('.start-box .section-heading'), .6, 22);
+    document.querySelectorAll('.start-content > *').forEach((element, index) => addEntry(element, .6, 22, {}, .1, index));
+
+    if (setupWizard) {
+      const {delay, y} = entryDelay(setupWizard);
+      homeArrival.fromTo(setupWizard,
+        {autoAlpha: 0, y: y * 12},
+        {autoAlpha: 1, y: 0, duration: .58, clearProps: 'opacity,visibility,transform'},
+        delay,
+      );
+      if (welcome) {
+        homeArrival
+          .fromTo(setupWizard.querySelector('.setup-welcome'),
+            {autoAlpha: 0, y: y * 8, filter: 'blur(5px)', scale: 0.98},
+            {autoAlpha: 1, y: 0, filter: 'blur(0px)', scale: 1, duration: .7, ease: 'power3.out', clearProps: 'opacity,visibility,transform,filter'},
+            delay + .06,
+          )
+          .to({}, {duration: 1.8})
+          .to(setupWizard.querySelector('[data-welcome-line="welcome"]'),
+            {autoAlpha: 0, y: y * -12, filter: 'blur(4px)', duration: .48, ease: 'power2.inOut'},
+          )
+          .fromTo(setupWizard.querySelector('[data-welcome-line="setup"]'),
+            {autoAlpha: 0, y: y * 14, filter: 'blur(4px)'},
+            {autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .68, ease: 'power2.out'},
+            '-=0.18',
+          )
+          .to({}, {duration: 3.4})
+          .to(setupWizard.querySelector('[data-welcome-line="setup"]'),
+            {autoAlpha: 0, y: y * -10, filter: 'blur(3px)', duration: .58, ease: 'power2.inOut'},
+          )
+          .fromTo(setupWizard.querySelector('.setup-wizard-inner'),
+            {autoAlpha: 0, y: y * 12},
+            {autoAlpha: 1, y: 0, duration: .62, ease: 'power2.out', clearProps: 'opacity,visibility,transform'},
+            '-=0.2',
+          )
+          .call(() => setupWizard.removeAttribute('data-welcome'));
+      }
+    }
+    homeArrival.timeScale(1.4);
+    return;
+  }
   homeArrival
     .fromTo('.hero h1',
       { autoAlpha: 0, y: 34, filter: 'blur(8px)' },
@@ -132,8 +206,13 @@ export function enhanceHomeNavigation() {
   try {
     const path = sessionStorage.getItem('kalm-home-arrival');
     sessionStorage.removeItem('kalm-home-arrival');
-    if (location.pathname === '/' && !reduced()) animateHomeArrival();
-    else if (path === location.pathname && (!native || location.pathname === '/') && !reduced()) {
+    if (location.pathname === '/' && !reduced()) {
+      const start = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (location.pathname === '/' && !reduced() && document.documentElement.hasAttribute('data-home-intro')) animateHomeArrival();
+      }));
+      if (document.readyState === 'complete') start();
+      else window.addEventListener('pageshow', start, {once: true});
+    } else if (path === location.pathname && (!native || location.pathname === '/') && !reduced()) {
       gsap.from('#main', {
         opacity: 0,
         y: 5,
