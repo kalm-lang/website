@@ -17,7 +17,7 @@
 .nav-group h2 { font: 600 .75rem/1.6 var(--mono); letter-spacing: .04em; color: var(--muted); margin: 0 0 .75rem; }
 .sidebar a { display: flex; align-items: center; min-height: 36px; padding: .4rem .6rem;
   border-radius: 0 5px 5px 0; font: .8rem/1.6 var(--mono); text-decoration: none; border-left: 2px solid transparent; }
-.nav-branch { margin: .35rem 0 .65rem; }
+.nav-branch { margin: 0; }
 .sidebar a.nav-parent { font-weight: 600; }
 .current-branch > .nav-parent { color: var(--accent); }
 .nav-children { margin: .25rem 0 0 .65rem; padding: 0 0 0 .65rem; list-style: none; border-left: 1px solid var(--line); }
