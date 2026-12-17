@@ -9,6 +9,12 @@ type Policy = {
   scriptUnavailable?: string;
   primary?: string;
 };
+const dialogResizes = new WeakMap<HTMLDialogElement, () => void>();
+
+export function finishComparisonResize(dialog: HTMLDialogElement) {
+  dialogResizes.get(dialog)?.();
+}
+
 class CodeCompare extends HTMLElement {
   private java = false;
   private sideBySide = false;
@@ -23,7 +29,11 @@ class CodeCompare extends HTMLElement {
     this.sync(false);
   };
   private readonly preferences = () => this.sync(true);
-  private readonly resize = () => this.sync(false);
+  private readonly resize = () => {
+    const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
+    if (dialog) finishComparisonResize(dialog);
+    this.sync(false);
+  };
   private desiredPanels() {
     const root = document.documentElement;
     return selectSources(
@@ -50,6 +60,7 @@ class CodeCompare extends HTMLElement {
     gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
     const home = this.hasAttribute('data-home');
     const modal = !!this.closest('dialog');
+    const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
     const showcase = this.policy.presentation === 'showcase';
     const next = this.desiredPanels();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,7 +134,31 @@ class CodeCompare extends HTMLElement {
       if (focused instanceof HTMLInputElement && focused.hasAttribute('data-greeting-name'))
         focused.focus({ preventScroll: true });
     };
-    if (!animate || reduced) {
+    const content = dialog?.querySelector<HTMLElement>('.card-turn-content');
+    if (animate && dialog?.open && content && !dialog.hasAttribute('data-transition')) {
+      const from = dialog.getBoundingClientRect();
+      finishComparisonResize(dialog);
+      apply();
+      const to = dialog.getBoundingClientRect();
+      if (reduced || (Math.abs(from.width - to.width) < 0.5 && Math.abs(from.height - to.height) < 0.5)) return;
+
+      // Explicit endpoints keep reflow inside the card from changing its trajectory.
+      dialog.dataset.resizing = '';
+      gsap.set(dialog, { width: from.width, height: from.height });
+      const cleanup = () => {
+        animation.kill();
+        gsap.set(dialog, { clearProps: 'width,height' });
+        gsap.set(stage, { clearProps: 'opacity' });
+        delete dialog.dataset.resizing;
+        dialogResizes.delete(dialog);
+      };
+      const animation = gsap.timeline({ onComplete: cleanup })
+        .to(dialog, { width: to.width, height: to.height, duration: 0.32, ease: 'power2.inOut' }, 0)
+        .fromTo(stage, { opacity: 0.55 }, { opacity: 1, duration: 0.32 }, 0);
+      dialogResizes.set(dialog, cleanup);
+      return;
+    }
+    if (!animate || reduced || dialog?.hasAttribute('data-transition')) {
       gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
       apply();
       if (!this.sideBySide || modal) this.style.width = '';
@@ -205,9 +240,7 @@ class CodeCompare extends HTMLElement {
     window.addEventListener('resize', this.resize);
     this.observer = new ResizeObserver(() => {
       const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
-      const resizing = dialog?.getAnimations().some(animation =>
-        animation instanceof CSSTransition && animation.transitionProperty === 'width');
-      if (!this.timeline?.isActive() && !resizing) this.sync(false);
+      if (!this.timeline?.isActive() && !dialog?.hasAttribute('data-resizing')) this.sync(false);
     });
     this.observer.observe(this.parentElement!);
   }

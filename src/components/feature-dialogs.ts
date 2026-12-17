@@ -1,5 +1,6 @@
 import {gsap} from 'gsap';
 import {Flip} from 'gsap/Flip';
+import {finishComparisonResize} from './code-compare';
 
 gsap.registerPlugin(Flip);
 
@@ -64,7 +65,7 @@ export function enhanceFeatureDialogs() {
     const close = () => {
       if (!dialog.open || closing) return;
       closing = true;
-      if (reduced.matches) { finishClose(); return; }
+      if (reduced.matches) { finishComparisonResize(dialog); finishClose(); return; }
       if (opening && timeline) {
         dialog.dataset.transition = 'closing';
         timeline.timeScale(openingDuration / closingDuration).reverse();
@@ -72,6 +73,7 @@ export function enhanceFeatureDialogs() {
       }
       timeline?.kill();
       const bounds = dialog.getBoundingClientRect();
+      finishComparisonResize(dialog);
       const targetBounds = card.getBoundingClientRect();
       // A modal dialog is centered by the browser while it is in the top
       // layer. Flip.fit can resolve that changing containing block to the
