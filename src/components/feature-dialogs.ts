@@ -94,7 +94,7 @@ export function enhanceFeatureDialogs() {
         duration: closingDuration, ease: 'power2.inOut',
       }, 0)
         .to(surface, { rotationY: 0, rotationZ: 0, borderRadius: getComputedStyle(card).borderRadius, duration: closingDuration, ease: 'power2.inOut' }, 0)
-        .to(dialog, { '--backdrop-alpha': 0, duration: closingDuration, ease: 'power2.inOut' }, 0);
+        .to(dialog, { '--backdrop-progress': 0, duration: closingDuration, ease: 'power2.inOut' }, 0);
     };
     const open = (event: Event) => {
       event.preventDefault();
@@ -121,7 +121,7 @@ export function enhanceFeatureDialogs() {
       root.dataset.dialogOpen = '';
       trigger.dataset.cardOpen = '';
       card.dataset.cardOpen = '';
-      gsap.set(dialog, { '--backdrop-alpha': reduced.matches ? .62 : 0 });
+      gsap.set(dialog, { '--backdrop-progress': reduced.matches ? 1 : 0 });
       dialog.showModal();
       dialog.querySelector<HTMLElement>('.feature-close')?.focus({ preventScroll: true });
       if (reduced.matches) { gsap.set(surface, { rotationY: 180 }); return; }
@@ -141,7 +141,7 @@ export function enhanceFeatureDialogs() {
       timeline = gsap.timeline({ onReverseComplete: finishClose, onComplete: finishOpen });
       timeline.add(Flip.from(startState, { duration: openingDuration, ease: 'power2.inOut', scale: false }), 0)
         .to(surface, { rotationY: 180, borderRadius: getComputedStyle(dialog).borderRadius, duration: openingDuration, ease: 'power2.inOut' }, 0)
-        .to(dialog, { '--backdrop-alpha': .62, duration: openingDuration, ease: 'power2.inOut' }, 0);
+        .to(dialog, { '--backdrop-progress': 1, duration: openingDuration, ease: 'power2.inOut' }, 0);
     };
     trigger.addEventListener('click', open);
     dialog.querySelector('.feature-close')?.addEventListener('click', close);
@@ -157,7 +157,7 @@ export function enhanceFeatureDialogs() {
       delete dialog.dataset.transition;
       delete trigger.dataset.cardOpen;
       delete card.dataset.cardOpen;
-      gsap.set(dialog, { clearProps: 'position,margin,left,top,right,bottom,width,height,transform,--backdrop-alpha' });
+      gsap.set(dialog, { clearProps: 'position,margin,left,top,right,bottom,width,height,transform,--backdrop-progress' });
       gsap.set(surface, { clearProps: 'transform,borderRadius' });
       gsap.set(content, { clearProps: 'width,height' });
       if (!document.querySelector('dialog.feature-dialog[open]')) {

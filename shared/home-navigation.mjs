@@ -1,5 +1,5 @@
 export function installHomeNavigation() {
-  let forceFallback = false;
+
   const accept = (event) => {
     const link =
       event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -40,7 +40,6 @@ export function installHomeNavigation() {
     if (!target) return;
     if (target.origin === location.origin && target.pathname === '/search/' &&
         document.querySelector('.search-dialog')?.open) return;
-    forceFallback = target.origin === location.origin && target.pathname === '/';
     if (target.origin === location.origin) {
       try {
         sessionStorage.setItem('kalm-home-arrival', target.pathname);
@@ -55,14 +54,29 @@ export function installHomeNavigation() {
       new CustomEvent('kalm-home-navigation', { detail: { event, url: target.href } }),
     );
   });
-  window.addEventListener('pageswap', (event) => {
-    if (
-      event.viewTransition &&
-      (forceFallback || matchMedia('(prefers-reduced-motion: reduce)').matches)
-    )
-      event.viewTransition.skipTransition();
+  // History restores may arrive without a native view transition, including
+  // when a document is restored from the back-forward cache.
+  let historyArrival;
+  const animateHistoryArrival = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.querySelector('#main');
+    if (!main?.animate) return;
+    historyArrival?.cancel();
+    historyArrival = main.animate(
+      [{opacity: 0, transform: 'translateY(5px)'}, {opacity: 1, transform: 'translateY(0)'}],
+      {duration: 240, easing: 'cubic-bezier(.22,.75,.25,1)'}
+    );
+  };
+  const hasPageReveal = 'onpagereveal' in window;
+  if (hasPageReveal) {
+    window.addEventListener('pagereveal', (event) => {
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (!event.viewTransition && (event.activation?.navigationType === 'traverse' ||
+          navigation?.type === 'back_forward')) animateHistoryArrival();
+    });
+  }
+  window.addEventListener('pageshow', (event) => {
+    if (!hasPageReveal && event.persisted) animateHistoryArrival();
   });
-  window.addEventListener('pageshow', () => {
-    forceFallback = false;
-  });
+  window.addEventListener('pagehide', () => historyArrival?.cancel());
 }

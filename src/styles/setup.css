@@ -22,7 +22,7 @@
 .setup-dismiss:focus-visible { outline-offset: -2px; }
 .setup-dismiss .icon { width: .8rem; height: .8rem; }
 .setup-start, .setup-finish { display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
-  border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--accent-ink);
+  border: 1px solid var(--accent); border-radius: var(--radius-control); background: var(--accent); color: var(--accent-ink);
   font: 500 .74rem/1.2 var(--body); padding: .2rem .6rem; white-space: nowrap;
   transition: filter .18s, transform .18s; }
 .setup-start:hover, .setup-finish:hover { filter: brightness(1.1); transform: translateY(-1px); }
@@ -34,15 +34,15 @@
 .setup-finish .icon { width: .95rem; height: .95rem; }
 .setup-dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); background: transparent;
-  --setup-backdrop-alpha: .58; }
+  --setup-backdrop-progress: 1; }
 .setup-dialog[open] { display: grid; place-items: center; }
 .setup-dialog-surface { position: relative; z-index: 1; width: min(46rem, calc(100% - 2rem));
   height: min(34rem, 90dvh); max-height: min(90dvh, 48rem);
   margin: auto; padding: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 32px 110px #0004; }
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: 0 16px 48px rgb(0 0 0 / .2); }
 .setup-dialog-surface::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   opacity: var(--setup-edge-light, 0); box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 26px color-mix(in srgb, var(--accent) 16%, transparent); }
-.setup-dialog::backdrop { background: rgb(18 20 17 / var(--setup-backdrop-alpha)); }
+.setup-dialog::backdrop { background: rgb(22 24 21 / .62); backdrop-filter: blur(4px); opacity: var(--setup-backdrop-progress, 1); }
 .setup-sunlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--accent); }
 .setup-ray-window { position: absolute; inset: 0; overflow: hidden; }
 .setup-sunlight-rays { position: absolute; display: block; max-width: none; opacity: 0; transform-origin: center; }

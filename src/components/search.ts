@@ -1,3 +1,5 @@
+import {gsap} from 'gsap';
+
 type Section = { id?: string; title?: string; text: string };
 type Entry = { path: string; title: string; description: string; section?: string; sections: Section[] };
 const normalize = (text: string) => text.toLowerCase().normalize('NFKC');
@@ -52,6 +54,9 @@ export function enhanceSearch() {
   const more = dialog.querySelector<HTMLButtonElement>('.search-more')!;
   const body = dialog.querySelector<HTMLElement>('.search-dialog-body')!;
   const filters = dialog.querySelector<HTMLFieldSetElement>('.search-filters')!;
+  let backdrop: gsap.core.Tween | undefined;
+  let closing = false;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let returnFocus: HTMLElement | null = null;
   let index: Promise<Entry[]> | undefined;
   let revision = 0;
@@ -81,24 +86,38 @@ export function enhanceSearch() {
     resultCount.textContent = '';
     setStatus('');
     more.hidden = true;
-    if (dialog.open) dialog.close();
+    backdrop?.kill();
     if (location.pathname === '/search/') {
       location.replace('/');
       return;
     }
-    if (restoreFocus) {
-      if (returnFocus?.closest('[inert]')) returnFocus = document.querySelector('.menu-button');
-      returnFocus?.focus({ preventScroll: true });
-    }
-    returnFocus = null;
+    const finish = () => {
+      if (dialog.open) dialog.close();
+      closing = false;
+      dialog.style.removeProperty('--search-backdrop-progress');
+      if (restoreFocus) {
+        if (returnFocus?.closest('[inert]')) returnFocus = document.querySelector('.menu-button');
+        returnFocus?.focus({ preventScroll: true });
+      }
+      returnFocus = null;
+    };
+    closing = dialog.open;
+    if (!dialog.open || reducedMotion.matches) finish();
+    else backdrop = gsap.to(dialog, {
+      '--search-backdrop-progress': 0, duration: .18, ease: 'power2.inOut', onComplete: finish,
+    });
   };
 
   const openSearch = (query?: string, launcher = document.activeElement) => {
     if (query !== undefined) input.value = query;
     syncPanel(input.value);
-    if (!dialog.open) {
+    if (!dialog.open || closing) {
+      closing = false;
       returnFocus = launcher instanceof HTMLElement ? launcher : trigger;
-      dialog.showModal();
+      backdrop?.kill();
+      gsap.set(dialog, { '--search-backdrop-progress': reducedMotion.matches ? 1 : 0 });
+      if (!dialog.open) dialog.showModal();
+      backdrop = gsap.to(dialog, { '--search-backdrop-progress': 1, duration: reducedMotion.matches ? 0 : .28, ease: 'power2.out' });
     }
     input.focus();
   };
@@ -120,7 +139,7 @@ export function enhanceSearch() {
       document.querySelector<HTMLElement>('.search-page')?.setAttribute('hidden', '');
     }
     if (shouldOpen) {
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) openSearch(query, trigger);
       syncPanel(query);
       if (hasQuery) void run();
     } else {
@@ -253,6 +272,10 @@ export function enhanceSearch() {
     }
   };
   dialog.addEventListener('keydown', handleEscape);
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeSearch();
+  });
   dialog.addEventListener('click', event => {
     if (event.target === dialog) closeSearch();
   });

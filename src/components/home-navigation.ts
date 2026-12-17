@@ -134,9 +134,8 @@ export function enhanceHomeNavigation() {
     event: CustomEvent<{ event: MouseEvent; url: string }>,
   ) => {
     const url = new URL(event.detail.url);
-    const rootNavigation = url.origin === location.origin && url.pathname === '/';
-    if (location.pathname === '/' && url.origin === location.origin && !rootNavigation) clearHomeArrival();
-    if ((native && url.origin === location.origin && !rootNavigation && location.pathname !== '/') || reduced()) return;
+    if (location.pathname === '/' && url.origin === location.origin && url.pathname !== '/') clearHomeArrival();
+    if ((native && url.origin === location.origin) || reduced()) return;
     event.detail.event.preventDefault();
     if (leaving) return;
     leaving = true;
