@@ -1,7 +1,7 @@
 import {chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {delimiter, resolve} from 'node:path';
-import {sync as spawnSync} from 'cross-spawn';
+import {spawnSync} from 'cross-spawn';
 import MarkdownIt from 'markdown-it';
 import {routes} from './routes.mjs';
 import {capabilities, repository} from './content.mjs';
