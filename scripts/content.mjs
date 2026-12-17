@@ -19,26 +19,11 @@ export function readDocument(file) {
   const key = file.replaceAll('\\', '/');
   const record = documents[key];
   if (!record) throw new Error(`Missing packaged documentation: ${key}`);
-  const metadata = { ...record.metadata };
-  let content = record.content;
-  let rawMarkdown = record.markdown;
-  // The published documentation contains quizzes, which are deferred from this website release.
-  if (key === 'content/learn/index.md') {
-    metadata.learnCards = metadata.learnCards?.filter(path => !path.startsWith('/learn/quizzes/'));
-    content = content.replace('Build a small project one step at a time, or see what you remember with a quick quiz.', 'Build a small project one step at a time.');
-    rawMarkdown = `---\n${JSON.stringify(metadata, null, 2)}\n---\n${content}`;
-  }
-  if (key === 'content/learn/complete.md') {
-    const omitQuiz = text => text.replaceAll(' or [try a quiz](/learn/quizzes/)', '');
-    content = omitQuiz(content);
-    rawMarkdown = omitQuiz(rawMarkdown);
-  }
-  return { ...metadata, content: expandMarkdownVariables(content), source: record.file,
-    rawMarkdown: expandMarkdownVariables(rawMarkdown) };
+  return { ...record.metadata, content: expandMarkdownVariables(record.content), source: record.file,
+    rawMarkdown: expandMarkdownVariables(record.markdown) };
 }
 export function contentFiles(section) {
-  return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`) && file.endsWith('.md')
-    && !file.startsWith('content/learn/quizzes/'));
+  return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`) && file.endsWith('.md'));
 }
 export function homeDocument() {
   const key = ['content/home/index.md', 'content/index.md'].find(file => Object.hasOwn(documents, file));

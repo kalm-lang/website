@@ -9,7 +9,7 @@ export function mainNavigation(section) {
 export function sidebar(route) {
   const items = routes.filter(item => item.section === route.section);
   const groups = route.section === 'docs' ? ['Handbook', 'AI tools', 'Specifications']
-    : route.section === 'learn' ? ['Start here', 'Learning path']
+    : route.section === 'learn' ? ['Start here', 'Quizzes', 'Learning path']
     : [...new Set(items.map(item => item.group))];
   const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learn topics' };
   const symbols = { docs: 'book-open', examples: 'code-xml', learn: 'route' };
