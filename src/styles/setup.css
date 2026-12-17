@@ -31,6 +31,7 @@
 .setup-start .icon { width: .8rem; height: .8rem; transition: transform .15s cubic-bezier(.22,.75,.25,1); }
 .setup-start:hover .icon { transform: translateX(3px); }
 .setup-wizard:has(.setup-dialog[open]) .setup-start { visibility: hidden; }
+[data-setup-return-target] { visibility: hidden; }
 .setup-finish .icon { width: .95rem; height: .95rem; }
 .setup-dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); background: transparent;
