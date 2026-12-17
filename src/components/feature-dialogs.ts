@@ -29,21 +29,16 @@ export function enhanceFeatureDialogs() {
     let timeline: gsap.core.Timeline | undefined;
     let closing = false;
     let opening = false;
-    let openWidth = 0;
-    let openHeight = 0;
 
     const lockContent = () => {
-      const bounds = back.getBoundingClientRect();
-      // The faces clip a fixed content layout during the turn, rather than
-      // repeatedly wrapping text as the outer card changes size.
-      gsap.set(content, { width: bounds.width - 2, height: bounds.height - 2 });
+      // Layout dimensions exclude the card's 3D rotation and perspective.
+      gsap.set(content, { width: content.offsetWidth, height: content.offsetHeight });
     };
     const finishOpen = () => {
       opening = false;
       delete dialog.dataset.transition;
-      // Keep the dialog at the exact size used as the Flip destination. Letting
-      // its contents recalculate immediately here caused a visible snap.
-      gsap.set(dialog, { clearProps: 'transform', width: openWidth, height: openHeight });
+      // Allow code comparisons to resize the open dialog naturally.
+      gsap.set(dialog, { clearProps: 'transform,width,height' });
       gsap.set(content, { clearProps: 'width,height' });
     };
     const finishClose = () => {
@@ -78,7 +73,6 @@ export function enhanceFeatureDialogs() {
       timeline?.kill();
       const bounds = dialog.getBoundingClientRect();
       const targetBounds = card.getBoundingClientRect();
-      lockContent();
       // A modal dialog is centered by the browser while it is in the top
       // layer. Flip.fit can resolve that changing containing block to the
       // viewport origin, so pin its current rectangle and animate explicit
@@ -87,6 +81,7 @@ export function enhanceFeatureDialogs() {
         position: 'fixed', margin: 0, left: bounds.left, top: bounds.top, right: 'auto', bottom: 'auto',
         width: bounds.width, height: bounds.height,
       });
+      lockContent();
       dialog.dataset.transition = 'closing';
       timeline = gsap.timeline({ onComplete: finishClose });
       timeline.to(dialog, {
@@ -126,9 +121,7 @@ export function enhanceFeatureDialogs() {
       dialog.querySelector<HTMLElement>('.feature-close')?.focus({ preventScroll: true });
       if (reduced.matches) { gsap.set(surface, { rotationY: 180 }); return; }
       const modalBounds = dialog.getBoundingClientRect();
-      openWidth = modalBounds.width;
-      openHeight = modalBounds.height;
-      gsap.set(dialog, { width: openWidth, height: openHeight });
+      gsap.set(dialog, { width: modalBounds.width, height: modalBounds.height });
       lockContent();
       const layoutState = Flip.getState(dialog);
       dialog.dataset.transition = 'opening';
