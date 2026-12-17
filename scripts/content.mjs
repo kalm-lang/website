@@ -1,10 +1,15 @@
-import * as documentation from '@kalm-lang/documentation';
+import { pathToFileURL } from 'node:url';
+import { expandMarkdownVariables } from './site.mjs';
 import * as specification from '@kalm-lang/specification';
 import {resolve} from 'node:path';
 import {contentCapabilities} from './capabilities.mjs';
 
+const checkout = process.env.KALM_DOCUMENTATION_DIR;
+const documentation = await import(checkout
+  ? pathToFileURL(resolve(checkout, 'generated/index.mjs')).href
+  : '@kalm-lang/documentation');
 const { documents, assets = {} } = documentation;
-const { versions = {}, drafts = {} } = specification;
+const { versions = {}, drafts = {}, changes = {} } = specification;
 export const capabilities = contentCapabilities(documents);
 
 // Logical package paths are stable across installations and support authored relative links.
@@ -14,10 +19,30 @@ export function readDocument(file) {
   const key = file.replaceAll('\\', '/');
   const record = documents[key];
   if (!record) throw new Error(`Missing packaged documentation: ${key}`);
-  return { ...record.metadata, content: record.content, source: record.file };
+  const metadata = { ...record.metadata };
+  let content = record.content;
+  let rawMarkdown = record.markdown;
+  // The published documentation contains quizzes, which are deferred from this website release.
+  if (key === 'content/learn/index.md') {
+    metadata.learnCards = metadata.learnCards?.filter(path => !path.startsWith('/learn/quizzes/'));
+    content = content.replace('Build a small project one step at a time, or see what you remember with a quick quiz.', 'Build a small project one step at a time.');
+    rawMarkdown = `---\n${JSON.stringify(metadata, null, 2)}\n---\n${content}`;
+  }
+  if (key === 'content/learn/complete.md') {
+    const omitQuiz = text => text.replaceAll(' or [try a quiz](/learn/quizzes/)', '');
+    content = omitQuiz(content);
+    rawMarkdown = omitQuiz(rawMarkdown);
+  }
+  return { ...metadata, content: expandMarkdownVariables(content), source: record.file,
+    rawMarkdown: expandMarkdownVariables(rawMarkdown) };
 }
 export function contentFiles(section) {
-  return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`));
+  return Object.keys(documents).filter(file => file.startsWith(`content/${section}/`) && file.endsWith('.md')
+    && !file.startsWith('content/learn/quizzes/'));
+}
+export function homeDocument() {
+  const key = ['content/home/index.md', 'content/index.md'].find(file => Object.hasOwn(documents, file));
+  return key ? readDocument(key) : undefined;
 }
 export function catalog() { return assets['content/examples/topics.json']; }
 export function discoverSection(section) {
@@ -25,7 +50,7 @@ export function discoverSection(section) {
     const document = readDocument(file);
     const slug = file.slice(`content/${section}/`.length).replace(/\.md$/, '').replace(/\/index$/, '');
     return { ...document, path: `/${section}/${slug === 'index' ? '' : `${slug}/`}`, section,
-      group: section === 'docs' ? 'Handbook' : document.group ?? section };
+      group: document.group ?? (section === 'docs' ? 'Handbook' : section) };
   }).sort((a, b) => a.order - b.order || a.path.localeCompare(b.path));
 }
 export const specificationAliases = [];
@@ -40,8 +65,21 @@ export function specifications() {
     const short = version.replace(/\.0$/, '');
     if (final || !finalVersions.has(version)) specificationAliases.push([`/docs/specifications/${short}/`, path]);
     return { title: `${version}${final ? '' : ' ' + status}`, version, status, order: 0, path,
-      source: `specification/${record.file}`, content: record.markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^\s*# [^\n]+\r?\n/, ''),
+      source: `specification/${record.file}`, rawMarkdown: expandMarkdownVariables(record.markdown),
+      content: expandMarkdownVariables(record.markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^\s*# [^\n]+\r?\n/, '')),
       section: 'docs', group: 'Specifications', specification: true };
   });
-  return routes.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }) || (a.status === 'final' ? -1 : b.status === 'final' ? 1 : a.status.localeCompare(b.status)));
+  for (const record of Object.values(changes)) {
+    const { version, status } = record.metadata;
+    const identity = version + (status === 'final' ? '' : `-${status}`);
+    routes.push({ title: `${identity} changes`, version, status, order: 0,
+      path: `/docs/specifications/${identity}/changes/`, source: `specification/${record.file}`,
+      rawMarkdown: expandMarkdownVariables(record.markdown),
+      content: expandMarkdownVariables(record.markdown.replace(/^\s*# [^\n]+\r?\n/, '')),
+      section: 'docs', group: 'Specifications', specification: true });
+  }
+  return routes.sort((a, b) =>
+    b.version.localeCompare(a.version, undefined, { numeric: true }) ||
+    Number(b.status === 'final') - Number(a.status === 'final') ||
+    a.status.localeCompare(b.status) || a.path.localeCompare(b.path));
 }

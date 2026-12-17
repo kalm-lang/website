@@ -25,6 +25,7 @@ import {
     Sun,
     Terminal,
     Timer,
+    Trophy,
     X
 } from 'lucide';
 
@@ -32,7 +33,7 @@ const nodes = { 'arrow-left': ArrowLeft, 'arrow-right': ArrowRight, 'arrow-up-ri
   'book-open': BookOpen, braces: Braces, check: Check, 'chevron-down': ChevronDown,
   'circle-help': CircleHelp, 'code-xml': CodeXml, copy: Copy, 'file-code': FileCode,
   layers: Layers, link: Link, menu: Menu, monitor: Monitor, moon: Moon, plus: Plus,
-  route: Route, search: Search, sun: Sun, terminal: Terminal, timer: Timer, x: X,
+  route: Route, search: Search, sun: Sun, terminal: Terminal, timer: Timer, trophy: Trophy, x: X,
   'columns-2': Columns2, 'rows-2': Rows2, 'sliders-horizontal': SlidersHorizontal, settings: Settings };
 
 // Render the same Lucide nodes at build time and during browser enhancement.

@@ -1,11 +1,11 @@
 import {chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {delimiter, resolve} from 'node:path';
-import {spawnSync} from 'node:child_process';
+import {sync as spawnSync} from 'cross-spawn';
 import MarkdownIt from 'markdown-it';
 import {routes} from './routes.mjs';
 import {capabilities, repository} from './content.mjs';
-import {compilerCommand} from './compiler-command.mjs';
+import {compilerCommand, verificationTimeout} from './compiler-command.mjs';
 import {fences, tabsPlugin} from './tabs.mjs';
 
 const root = mkdtempSync(resolve(tmpdir(), 'kalm-learn-'));
@@ -14,7 +14,7 @@ const tests = resolve(root, 'src/test/kalm/stats');
 const md = new MarkdownIt().use(tabsPlugin);
 const java = process.env.KALM_JAVA_COMMAND ?? 'java';
 function run(command, args, expectedStatus = 0, expectedText = '') {
-  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8', timeout: 30_000 });
+  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8', timeout: verificationTimeout });
   if (result.status !== expectedStatus || !result.stdout.includes(expectedText)) {
     throw new Error(`${command} ${args.join(' ')}\nExpected status ${expectedStatus} and ${JSON.stringify(expectedText)}\n${result.error?.message ?? ''}${result.stdout}${result.stderr}`);
   }
@@ -61,7 +61,11 @@ try {
   if (process.platform !== 'win32') {
   writeFileSync(resolve(root, 'unreadable.txt'), 'private');
   chmodSync(resolve(root, 'unreadable.txt'), 0);
-  if (process.getuid?.() !== 0) execute(['unreadable.txt'], 1, 'Could not read file');
+  try {
+    if (process.getuid?.() !== 0) execute(['unreadable.txt'], 1, 'Could not read file');
+  } finally {
+    chmodSync(resolve(root, 'unreadable.txt'), 0o600);
+  }
   }
   }
   console.log('Verified authored styles of cumulative lessons, native tests, counts, input failures, and usage errors.');

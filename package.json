@@ -1,23 +1,26 @@
 {
   "name": "kalm-website",
-  "version": "0.1.0",
+  "version": "1.2.0",
+  "homepage": "https://kalm.tcraft.link/",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "node scripts/generate.mjs && vite",
-    "host": "node scripts/generate.mjs && vite --host",
+    "dev": "node scripts/dev.mjs",
+    "host": "node scripts/dev.mjs --host",
     "check": "tsc --noEmit",
     "build": "node scripts/generate.mjs && vite build && node scripts/check-links.mjs",
     "preview": "vite preview",
-    "verify:code": "node scripts/stage-compiler.mjs && node scripts/verify-examples.mjs && node scripts/verify-learn.mjs && node scripts/verify-comparisons.mjs && node scripts/verify-variants.mjs"
+    "verify:code": "node scripts/stage-compiler.mjs && node scripts/verify-examples.mjs && node scripts/verify-learn.mjs && node scripts/verify-comparisons.mjs && node scripts/verify-variants.mjs",
+    "test:content": "node scripts/test-content.mjs",
+    "test": "playwright test"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
-    "@kalm-lang/documentation": "1.1.0",
-    "@kalm-lang/specification": "1.1.0-full",
+    "@kalm-lang/documentation": "1.2.0",
+    "@kalm-lang/specification": "1.2.0-full",
     "cross-spawn": "8.0.0",
     "gsap": "3.15.1",
     "lit": "3.3.3",
@@ -25,7 +28,8 @@
     "markdown-it-container": "4.0.0"
   },
   "devDependencies": {
-    "@kalm-lang/syntax-highlighting": "1.1.0",
+    "@kalm-lang/syntax-highlighting": "1.2.0",
+    "@playwright/test": "1.63.0",
     "@shikijs/langs": "4.6.1",
     "@types/node": "26.6.12",
     "markdown-it": "15.0.3",
@@ -34,5 +38,5 @@
     "typescript": "7.0.2",
     "vite": "8.4.2"
   },
-  "kalmVersion": "0.1.0-SNAPSHOT"
+  "kalmVersion": "1.2.0"
 }

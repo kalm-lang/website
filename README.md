@@ -9,18 +9,24 @@ Run in `website/`:
 npm install --no-package-lock
 npm run dev
 npm run check
+npm run test:content
 npm run build
+npx playwright install chromium
+npm test
 npm run verify:code
 ```
 
 `verify:code` requires a full JDK 25+ and published compiler/runtime/standard-library JARs, resolved by Maven.
+Set `KALM_VERIFICATION_TIMEOUT_MS` to increase the per-command timeout on slower hosts
+(default `30000`, maximum `600000`). `KALM_CLI_COMMAND` selects a staged CLI executable.
+The example, comparison and variant scripts accept route paths as arguments for focused reruns.
 It compiles all example and homepage snippets, exercises each cumulative lesson,
 and checks native tests plus the completed CLI's counts and failure behavior.
 Temporary compilation outputs are removed afterward.
 
 ## Production deployment
 
-The **Website checks** workflow runs deployment-safeguard tests, type checks, and the production build/link check on branch pushes and pull requests, and can also be started manually. The **Release website** workflow runs the same gates for `vX.Y.Z[-status]` tags and for manual releases with `version` and `status` inputs. An empty manual version uses the numeric part of `kalmVersion` in `package.json`; `final` releases omit the status suffix. The release build sets the footer version to the selected release version, deploys it, creates the tag for manual releases, and creates a GitHub Release without assets. Type, build/link, or deployment errors stop the release; the fiddle is not built or deployed.
+The **Website checks** workflow runs deployment safeguards, type checks, content checks, the production build and link check, and browser tests on branch pushes and pull requests. It can also be started manually. The **Release website** workflow runs the same gates for `vX.Y.Z[-status]` tags and for manual releases with `version` and `status` inputs. An empty manual version uses the numeric part of `kalmVersion` in `package.json`. Final releases omit the status suffix. The release build sets the footer version, deploys the site, creates the tag for manual releases, and creates a GitHub Release without assets.
 
 After the build passes, the deployment job uses the `prod` GitHub environment
 and its `DESTINATION_FTP_HOST`, `DESTINATION_FTP_PASSWORD`, `DESTINATION_FTP_PORT`,
@@ -84,6 +90,25 @@ A nullable value can be absent.
 sidebar; Docs always uses Handbook and Specifications. Learn lessons also have a
 consecutive `lesson` number. Optional `navSection` groups articles under their Handbook parent.
 The footer version comes from the pinned `kalmVersion` in package.json.
+
+## URLs and discovery
+
+Rendered pages use directory URLs such as `/docs/quick-start/`. Every Markdown-backed route also publishes a static Markdown file beside the directory, such as `/docs/quick-start.md`. A Markdown-backed section root uses the same rule (`/examples.md`), and an optional packaged `content/home/index.md` or `content/index.md` publishes at `/index.md`. The homepage currently uses separate component content rather than an index document.
+
+The build derives the search index, XML sitemap, robots file, and agent guide from these routes. The agent tutorials and shared workflow live in the documentation package. `npm run dev` and `npm run host` automatically use a sibling `documentation` checkout when available; set `KALM_DOCUMENTATION_DIR` to override it. Release builds read the installed documentation package and require a published package with the new content to include the agent setup pages.
+
+Copy `.env.example` to `.env` to configure Markdown variables for local development. `KALM_BASE_URL` sets the site origin; `KALM_SITE_VERSION` defaults to package.json's `kalmVersion`. Skill, agent guide, docs, examples, and learn URLs derive from the base URL and can each be overridden with their matching `KALM_*_URL` variable. The legacy `KALM_SITE_ORIGIN` name is still accepted. Restart generation or the dev server after changing `.env`. Set `KALM_BASE_URL` to the public origin for a production build.
+
+Production hosting should serve directory indexes and real 404s for missing paths. Serve `.md` as UTF-8 Markdown and send `X-Robots-Tag: noindex` for Markdown files so search engines prefer the HTML pages. Let crawlers request Markdown so they can see the header. On Apache with `mod_mime` and `mod_headers`, add the following to the existing site configuration, which is managed separately from the FTP upload:
+
+```apache
+AddType text/markdown .md
+AddCharset UTF-8 .md
+ErrorDocument 404 /404.html
+<FilesMatch "\.md$">
+    Header set X-Robots-Tag "noindex"
+</FilesMatch>
+```
 
 Homepage notes also declare an `icon` from the curated Lucide set in
 `shared/icons.mjs` and a `doc` website URL. Icons and code headers render at build

@@ -77,12 +77,22 @@ export function enhanceFeatureDialogs() {
       }
       timeline?.kill();
       const bounds = dialog.getBoundingClientRect();
+      const targetBounds = card.getBoundingClientRect();
       lockContent();
-      gsap.set(dialog, { width: bounds.width, height: bounds.height });
+      // A modal dialog is centered by the browser while it is in the top
+      // layer. Flip.fit can resolve that changing containing block to the
+      // viewport origin, so pin its current rectangle and animate explicit
+      // viewport coordinates back to the card instead.
+      gsap.set(dialog, {
+        position: 'fixed', margin: 0, left: bounds.left, top: bounds.top, right: 'auto', bottom: 'auto',
+        width: bounds.width, height: bounds.height,
+      });
       dialog.dataset.transition = 'closing';
-      const target = Flip.fit(dialog, card, { getVars: true, scale: false })!;
       timeline = gsap.timeline({ onComplete: finishClose });
-      timeline.to(dialog, { ...target, duration: closingDuration, ease: 'power2.inOut' }, 0)
+      timeline.to(dialog, {
+        left: targetBounds.left, top: targetBounds.top, width: targetBounds.width, height: targetBounds.height,
+        duration: closingDuration, ease: 'power2.inOut',
+      }, 0)
         .to(surface, { rotationY: 0, rotationZ: 0, borderRadius: getComputedStyle(card).borderRadius, duration: closingDuration, ease: 'power2.inOut' }, 0)
         .to(dialog, { '--backdrop-alpha': 0, '--backdrop-blur': '0px', duration: closingDuration, ease: 'power2.inOut' }, 0);
     };
@@ -91,6 +101,13 @@ export function enhanceFeatureDialogs() {
       if (dialog.open) return;
       closing = false;
       opening = false;
+      // The homepage intro animates each feature card for several seconds
+      // when the setup welcome is shown. Freeze the clicked card at its final
+      // layout position before measuring the Flip origin so it cannot drift
+      // while the dialog is opening or closing.
+      gsap.killTweensOf(card);
+      gsap.set(card, { clearProps: 'opacity,transform,filter' });
+      card.style.visibility = 'visible';
       delete card.dataset.cardReturning;
       const bounds = card.getBoundingClientRect();
       const cardRadius = getComputedStyle(card).borderRadius;
@@ -140,7 +157,8 @@ export function enhanceFeatureDialogs() {
       delete dialog.dataset.transition;
       delete trigger.dataset.cardOpen;
       delete card.dataset.cardOpen;
-      gsap.set([dialog, surface], { clearProps: 'transform,width,height,borderRadius,--backdrop-alpha,--backdrop-blur' });
+      gsap.set(dialog, { clearProps: 'position,margin,left,top,right,bottom,width,height,transform,--backdrop-alpha,--backdrop-blur' });
+      gsap.set(surface, { clearProps: 'transform,borderRadius' });
       gsap.set(content, { clearProps: 'width,height' });
       if (!document.querySelector('dialog.feature-dialog[open]')) {
         delete root.dataset.dialogOpen;

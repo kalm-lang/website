@@ -2,6 +2,7 @@ import {capabilities, contentFiles, contentRoot, readDocument} from './content.m
 import {escape} from './code.mjs';
 import {markdown} from './render.mjs';
 import {icon} from '../shared/icons.mjs';
+import {learningPath} from './routes.mjs';
 
 function dialectText(kalm, kalms) {
   return kalms && capabilities.dialect ? `<span class="reserved-dialects"><span class="dialect-content" data-dialect="kalm">${escape(kalm)}</span><span class="dialect-content" data-dialect="kalms">${escape(kalms)}</span></span>` : escape(kalm);
@@ -11,8 +12,10 @@ function noteCard(note, index) {
   const dialogId = `note-${index}-dialog`;
   return `<article class="feature">
     <a class="feature-trigger" href="${escape(note.doc)}" aria-haspopup="dialog" aria-controls="${dialogId}">
-      <span class="feature-meta"><span class="feature-symbol">${icon(note.icon)}</span></span>
-      <span class="feature-title">${dialectText(note.title, note.scriptTitle)}</span>
+      <span class="feature-heading">
+        <span class="feature-symbol">${icon(note.icon)}</span>
+        <span class="feature-title">${dialectText(note.title, note.scriptTitle)}</span>
+      </span>
       <span class="feature-description">${dialectText(note.description, note.scriptDescription)}</span>
     </a>
     <dialog class="feature-dialog" id="${dialogId}" aria-labelledby="${dialogId}-title">
@@ -40,10 +43,10 @@ export function home() {
   return `<main id="main" tabindex="0" class="home">
     <section class="hero">
       <div>
-        <h1>A calmer way<br><em>to write for the JVM.</em></h1>
-        <p class="hero-description">Friendly JVM syntax. Full access to Java libraries.</p>
+        <h1>A calm way<br><em>to write for the JVM.</em></h1>
+        <p class="hero-description">Friendly syntax. Full access to Java libraries.</p>
         <div class="actions">
-          <a class="button primary" data-home-navigation href="/docs/quick-start/">Start writing ${icon('arrow-up-right')}</a>
+          <a class="button primary" data-home-navigation href="/docs/quick-start/">Start writing ${icon('arrow-right')}</a>
           <a class="button" data-home-navigation href="/examples/">Explore examples ${icon('arrow-right')}</a>
         </div>
       </div>
@@ -57,6 +60,7 @@ export function home() {
           </div>
         </kalm-greeting-demo>
       </div>
+      <a class="hero-scroll" href="#language-notes" aria-label="Scroll to language notes">${icon('chevron-down')}</a>
     </section>
     <section class="notes-section" aria-labelledby="language-notes">
       <div class="section-heading"><h2 id="language-notes">Language notes</h2></div>
@@ -66,7 +70,7 @@ export function home() {
       <div class="section-heading"><h2 id="learn-kalm">Learn Kalm</h2></div>
       <div class="start-content">
         <p>${dialectText('Start with a word counter. Add file input, handle errors, and finish with tests. Eight small steps, one useful program.', 'Start with a word counter in a single script. Add file input and handle errors, then explore project mode for reusable APIs and native tests.')}</p>
-        <a class="button" data-home-navigation href="/learn/">Follow the learning path ${icon('arrow-right')}</a>
+        <a class="button" data-home-navigation href="${learningPath}">Follow the learning path ${icon('arrow-right')}</a>
       </div>
     </section>
   </main>`;

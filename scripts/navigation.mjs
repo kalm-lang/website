@@ -1,23 +1,25 @@
 import { escape } from './code.mjs';
-import { routes, sectionLinks } from './routes.mjs';
+import { learningPath, routes, sectionLinks } from './routes.mjs';
 import { icon } from '../shared/icons.mjs';
 
 export function mainNavigation(section) {
   return `<nav id="site-navigation" class="nav-links" aria-label="Main navigation">${sectionLinks.map(item =>
-    `<a href="${item.path}"${section === item.section ? ' aria-current="page"' : ''}>${icon(item.icon)}<span>${item.title}</span></a>`).join('')}</nav>`;
+    `<a href="${item.path}"${item.section === 'search' ? ' class="nav-search" aria-label="Search"' : ''}${section === item.section ? ' aria-current="page"' : ''}>${icon(item.icon)}<span${item.section === 'search' ? ' class="sr-only"' : ''}>${item.title}</span></a>`).join('')}</nav>`;
 }
 export function sidebar(route) {
   const items = routes.filter(item => item.section === route.section);
-  const groups = route.section === 'docs' ? ['Handbook', 'Specifications'] : [...new Set(items.map(item => item.group))];
-  const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learning path' };
+  const groups = route.section === 'docs' ? ['Handbook', 'AI tools', 'Specifications']
+    : route.section === 'learn' ? ['Start here', 'Learning path']
+    : [...new Set(items.map(item => item.group))];
+  const names = { docs: 'Docs topics', examples: 'Example topics', learn: 'Learn topics' };
   const symbols = { docs: 'book-open', examples: 'code-xml', learn: 'route' };
   return `<details id="section-navigation" class="section-navigation" open>
     <summary class="section-menu" aria-label="${names[route.section]}">${icon(symbols[route.section])}
       <span>Topics</span>
       ${icon('chevron-down')}</summary>
     <nav class="sidebar-inner" aria-label="${escape(route.section)} navigation">
-    ${groups.map(group => {
-    const groupItems = items.filter(item => item.group === group);
+    ${groups.filter(group => items.some(item => item.group === group || group === 'Learning path' && item.lesson)).map(group => {
+    const groupItems = items.filter(item => item.group === group || group === 'Learning path' && item.lesson);
     const link = (item, className = '') => `<a href="${item.path}"${item.path === route.path ? ' aria-current="page"' : ''}${className ? ` class="${className}"` : ''}>${escape(item.title)}</a>`;
     const links = groupItems.filter(item => !item.navSection).map(item => {
       const children = groupItems.filter(child => child.navSection === item.title);
@@ -38,6 +40,6 @@ export function lessonNavigation(route) {
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
   return `<nav class="lesson-navigation" aria-label="Learning path">
-    <a href="${previous?.path ?? '/learn/'}">${icon('arrow-left')}<span>${escape(previous?.title ?? 'Learning path')}</span></a>
+    <a href="${previous?.path ?? learningPath}">${icon('arrow-left')}<span>${escape(previous?.title ?? 'Learning path')}</span></a>
     <a href="${next?.path ?? '/learn/complete/'}"><span>${escape(next?.title ?? 'Finish the path')}</span>${icon('arrow-right')}</a></nav>`;
 }

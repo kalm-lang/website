@@ -1,0 +1,10 @@
+.learn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; margin-block: 1.75rem; }
+.learn-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: clamp(.65rem, 2vw, 1.15rem);
+  padding: clamp(1rem, 2.5vw, 1.6rem); color: var(--ink); text-decoration: none; overflow: visible;
+}
+.learn-card:is(:hover, :focus-visible) { color: var(--ink); border-color: var(--accent); }
+.learn-card > .icon { margin-top: .55rem; color: var(--muted); }
+.learn-card:is(:hover, :focus-visible) > .icon { color: var(--accent); }
+.learn-card h2 { margin: 0; }
+.learn-card p { margin: .4rem 0 0; }

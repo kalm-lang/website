@@ -13,6 +13,7 @@ th { background: var(--soft); }
 th, td { border: 1px solid var(--line); padding: .75rem; vertical-align: top; }
 .heading-anchor { display: inline-flex; align-items: center; justify-content: center;
   width: 2rem; height: 2rem; margin-left: .4rem; vertical-align: middle;
-  color: var(--muted) !important; text-decoration: none; opacity: .6; }
+  color: var(--muted) !important; text-decoration: none; opacity: 0; }
+.prose :is(h2, h3):hover > .heading-anchor,
 .heading-anchor:hover, .heading-anchor:focus-visible { opacity: 1; }
 .heading-anchor .icon { width: .95rem; height: .95rem; }

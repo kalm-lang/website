@@ -1,14 +1,15 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { spawn } from 'node:child_process';
+import spawn from 'cross-spawn';
 import MarkdownIt from 'markdown-it';
 import { routes } from './routes.mjs';
 import { contentFiles, readDocument } from './content.mjs';
 import { tabsPlugin, fences, sourceInfo } from './tabs.mjs';
-import { compilerCommand } from './compiler-command.mjs';
+import { compilerCommand, verificationTimeout } from './compiler-command.mjs';
 
 const md = new MarkdownIt().use(tabsPlugin);
+const only = process.argv.slice(2);
 const root = mkdtempSync(resolve(tmpdir(), 'kalm-variants-'));
 const groups = (tokens) =>
   tokens.flatMap((t) =>
@@ -26,7 +27,7 @@ function run(args, cwd) {
     let output = '';
     child.stdout.on('data', (data) => (output += data));
     child.stderr.on('data', (data) => (output += data));
-    const timer = setTimeout(() => child.kill(), 30000);
+    const timer = setTimeout(() => child.kill(), verificationTimeout);
     child.on('error', reject);
     child.on('close', (code) => {
       clearTimeout(timer);
@@ -39,7 +40,7 @@ for (const route of [
   ...contentFiles('home')
     .filter((f) => f.endsWith('.md') && !f.endsWith('learning.md'))
     .map(readDocument),
-]) {
+].filter(route => !only.length || only.includes(route.path ?? route.source))) {
   const tokens = md.parse(route.content, {});
   const primary = new Set(fences(tokens, 'kalm', 'all'));
   for (const group of groups(tokens)) {
