@@ -37,6 +37,7 @@ class SetupWizard extends HTMLElement {
     this.sync();
     this.showStep(0, false);
     this.hidden = false;
+    delete document.documentElement.dataset.setupPending;
     this.addEventListener('click', this.handleClick);
     this.dialog.addEventListener('cancel', this.handleCancel);
     this.dialog.addEventListener('close', this.handleClosed);
