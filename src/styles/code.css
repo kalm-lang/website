@@ -9,6 +9,11 @@ html[data-js-enhanced] kalm-code-compare:not([data-home]):has([role='tablist']) 
 .comparison-layout[aria-pressed='true'] { color: var(--accent); background: var(--soft); }
 .comparison-panes { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .comparison-panes > section { min-width: 0; }
+.comparison-panes[data-split-motion] { display: flex; overflow: hidden; }
+.comparison-panes[data-split-motion='vertical'] { flex-direction: column; }
+.comparison-panes[data-split-motion] > section { flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--surface); }
+.comparison-panes[data-split-motion] > [data-sliding] { flex: 0 0 auto; }
+.comparison-panes[data-split-motion] pre { scrollbar-color: transparent transparent; }
 kalm-code-compare[data-layout='split'] .comparison-panes { gap: .75rem; }
 .comparison-layout:hover { color: var(--accent); background: var(--soft); }
 .comparison-layout:focus-visible { outline-offset: -3px; }

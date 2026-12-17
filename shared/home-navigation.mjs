@@ -55,29 +55,40 @@ export function installHomeNavigation() {
       new CustomEvent('kalm-home-navigation', { detail: { event, url: target.href } }),
     );
   });
-  // History restores may arrive without a native view transition, including
-  // when a document is restored from the back-forward cache.
-  let historyArrival;
-  const animateHistoryArrival = () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // A home return or history traversal can arrive without a native transition.
+  let fallbackArrival;
+  const animateFallbackArrival = () => {
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const main = document.querySelector('#main');
     if (!main?.animate) return;
-    historyArrival?.cancel();
-    historyArrival = main.animate(
+    fallbackArrival?.cancel();
+    fallbackArrival = main.animate(
       [{opacity: 0, transform: 'translateY(5px)'}, {opacity: 1, transform: 'translateY(0)'}],
       {duration: 240, easing: 'cubic-bezier(.22,.75,.25,1)'}
     );
   };
+  const returningHome = () => document.documentElement.hasAttribute('data-home-return');
   const hasPageReveal = 'onpagereveal' in window;
   if (hasPageReveal) {
     window.addEventListener('pagereveal', (event) => {
       const navigation = performance.getEntriesByType('navigation')[0];
-      if (!event.viewTransition && (event.activation?.navigationType === 'traverse' ||
-          navigation?.type === 'back_forward')) animateHistoryArrival();
+      const traversing = window.navigation?.activation?.navigationType === 'traverse' ||
+        navigation?.type === 'back_forward';
+      if (!returningHome() && !traversing) return;
+      if (event.viewTransition) {
+        event.viewTransition.ready.catch(animateFallbackArrival);
+      } else {
+        animateFallbackArrival();
+      }
+    });
+  } else {
+    window.addEventListener('pageshow', (event) => {
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (returningHome() || event.persisted || navigation?.type === 'back_forward') animateFallbackArrival();
     });
   }
-  window.addEventListener('pageshow', (event) => {
-    if (!hasPageReveal && event.persisted) animateHistoryArrival();
+  window.addEventListener('pagehide', () => {
+    fallbackArrival?.cancel();
+    delete document.documentElement.dataset.homeReturn;
   });
-  window.addEventListener('pagehide', () => historyArrival?.cancel());
 }

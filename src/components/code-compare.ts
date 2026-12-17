@@ -11,6 +11,12 @@ type Policy = {
 };
 const dialogResizes = new WeakMap<HTMLDialogElement, () => void>();
 
+// A critically damped spring settles without overshooting the layout bounds.
+function splitEase(progress: number) {
+  const settle = (time: number) => 1 - (1 + time) * Math.exp(-time);
+  return settle(progress * 6) / settle(6);
+}
+
 export function finishComparisonResize(dialog: HTMLDialogElement) {
   dialogResizes.get(dialog)?.();
 }
@@ -49,14 +55,14 @@ class CodeCompare extends HTMLElement {
       this.sideBySide,
     ).map((index: number) => this.panels[index]);
   }
-  private sync(animate: boolean) {
+  private sync(animate: boolean, toggle = false) {
     if (!this.ready) return;
     const stage = this.querySelector<HTMLElement>(':scope > .comparison-panes')!;
-    const beforeHeight = stage.getBoundingClientRect().height;
-    const beforeWidth = this.getBoundingClientRect().width;
     // Finish an interrupted transition before measuring the next layout.
     this.timeline?.progress(1);
     this.timeline?.kill();
+    const beforeHeight = stage.getBoundingClientRect().height;
+    const beforeWidth = this.getBoundingClientRect().width;
     gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
     const home = this.hasAttribute('data-home');
     const modal = !!this.closest('dialog');
@@ -134,6 +140,65 @@ class CodeCompare extends HTMLElement {
       if (focused instanceof HTMLInputElement && focused.hasAttribute('data-greeting-name'))
         focused.focus({ preventScroll: true });
     };
+    if (toggle && !reduced && !dialog?.hasAttribute('data-transition')) {
+      if (dialog) finishComparisonResize(dialog);
+      const opening = this.sideBySide;
+      const frame = dialog ?? this;
+      const from = frame.getBoundingClientRect();
+      const previous = this.panels.filter(panel => !panel.hidden);
+      const single = opening ? previous : next;
+      const pair = opening ? next : previous;
+      const moving = pair.find(panel => !single.includes(panel));
+      const stacked = this.dataset.stacked === 'true';
+      const dimension = stacked ? 'height' : 'width';
+      const measurePane = () => moving?.getBoundingClientRect()[dimension] ?? 0;
+      const oldSize = measurePane();
+      const oldGap = getComputedStyle(stage).gap;
+      apply();
+      if (!moving || pair.length !== 2 || single.length !== 1) return;
+      const to = frame.getBoundingClientRect();
+      const targetWidth = frame.style.width;
+      const height = stage.getBoundingClientRect().height;
+      const size = opening ? measurePane() : oldSize;
+      const gap = opening ? getComputedStyle(stage).gap : oldGap;
+      // Keep the outgoing pane in the layout until the divider closes.
+      moving.hidden = false;
+      moving.inert = true;
+      moving.dataset.sliding = '';
+      stage.dataset.splitMotion = stacked ? 'vertical' : 'horizontal';
+      if (dialog) dialog.dataset.resizing = '';
+      gsap.set(frame, { width: from.width, ...(dialog && { height: from.height }) });
+      gsap.set(stage, { height: beforeHeight, gap: opening ? '0px' : gap });
+      gsap.set(moving, { flexBasis: opening ? '0px' : size + 'px' });
+      const cleanup = () => {
+        animation.kill();
+        frame.style.width = targetWidth;
+        if (dialog) {
+          dialog.style.height = '';
+          delete dialog.dataset.resizing;
+          dialogResizes.delete(dialog);
+        }
+        moving.hidden = !opening;
+        moving.inert = false;
+        delete moving.dataset.sliding;
+        delete stage.dataset.splitMotion;
+        gsap.set(stage, { clearProps: 'height,gap' });
+        gsap.set(moving, { clearProps: 'flexBasis' });
+        this.timeline = undefined;
+      };
+      // Keep the divider at the same fraction of its travel as the outer edges.
+      const animation = gsap.timeline({
+        defaults: { duration: 0.28, ease: splitEase, autoRound: false },
+        onComplete: cleanup,
+      });
+      this.timeline = animation;
+      if (dialog) dialogResizes.set(dialog, cleanup);
+      animation
+        .to(frame, { width: to.width, ...(dialog && { height: to.height }) }, 0)
+        .to(stage, { height, gap: opening ? gap : '0px' }, 0)
+        .to(moving, { flexBasis: opening ? size + 'px' : '0px' }, 0);
+      return;
+    }
     const content = dialog?.querySelector<HTMLElement>('.card-turn-content');
     if (animate && dialog?.open && content && !dialog.hasAttribute('data-transition')) {
       const from = dialog.getBoundingClientRect();
@@ -148,13 +213,13 @@ class CodeCompare extends HTMLElement {
       const cleanup = () => {
         animation.kill();
         gsap.set(dialog, { clearProps: 'width,height' });
-        gsap.set(stage, { clearProps: 'opacity' });
+        gsap.set(stage, { clearProps: 'opacity,transform' });
         delete dialog.dataset.resizing;
         dialogResizes.delete(dialog);
       };
       const animation = gsap.timeline({ onComplete: cleanup })
-        .to(dialog, { width: to.width, height: to.height, duration: 0.32, ease: 'power2.inOut' }, 0)
-        .fromTo(stage, { opacity: 0.55 }, { opacity: 1, duration: 0.32 }, 0);
+        .to(dialog, { width: to.width, height: to.height, duration: 0.28, ease: 'sine.inOut' }, 0)
+        .fromTo(stage, { y: 3 }, { y: 0, duration: 0.28, ease: 'back.out(1.15)' }, 0);
       dialogResizes.set(dialog, cleanup);
       return;
     }
@@ -229,7 +294,7 @@ class CodeCompare extends HTMLElement {
       });
       this.querySelector<HTMLButtonElement>('[data-comparison-layout]')!.onclick = () => {
         this.sideBySide = !this.sideBySide;
-        this.sync(true);
+        this.sync(true, true);
       };
     }
     this.ready = true;
@@ -240,7 +305,8 @@ class CodeCompare extends HTMLElement {
     window.addEventListener('resize', this.resize);
     this.observer = new ResizeObserver(() => {
       const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
-      if (!this.timeline?.isActive() && !dialog?.hasAttribute('data-resizing')) this.sync(false);
+      if (!this.querySelector('[data-split-motion]') && !this.timeline?.isActive() &&
+          !dialog?.hasAttribute('data-resizing')) this.sync(false);
     });
     this.observer.observe(this.parentElement!);
   }
