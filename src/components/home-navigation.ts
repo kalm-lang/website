@@ -134,6 +134,7 @@ export function enhanceHomeNavigation() {
     event: CustomEvent<{ event: MouseEvent; url: string }>,
   ) => {
     const url = new URL(event.detail.url);
+    if (url.origin !== location.origin) return;
     if (location.pathname === '/' && url.origin === location.origin && url.pathname !== '/') clearHomeArrival();
     if ((native && url.origin === location.origin) || reduced()) return;
     event.detail.event.preventDefault();
@@ -193,8 +194,9 @@ export function enhanceHomeNavigation() {
   window.addEventListener('pageshow', (event) => {
     leaving = false;
     if (!event.persisted) return;
-    gsap.killTweensOf('#main');
-    gsap.set('#main', { clearProps: 'opacity,transform' });
+    const pageElements = '#main, .setup-wizard, dialog .card-turn-back';
+    gsap.killTweensOf(pageElements);
+    gsap.set(pageElements, { clearProps: 'opacity,transform' });
     gsap.killTweensOf('.document-scrollbar');
     gsap.set('.document-scrollbar', { clearProps: 'opacity' });
   });

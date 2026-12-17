@@ -8,7 +8,8 @@ body > main { flex: 1 0 auto; width: 100%; }
   font: 800 clamp(1.4rem, 5vw, 1.8rem) var(--mono); letter-spacing: -.09em; text-decoration: none; }
 kalm-site-nav { margin-left: auto; }
 kalm-settings-menu { position: relative; display: block; flex: 0 0 44px; width: 44px; height: 44px; }
-.site-footer { width: 100%; max-width: 88rem; margin: 5rem auto 0; padding: 1.5rem 4vw 2rem;
+.site-footer { width: 100%; margin: 5rem auto 0;
+  padding: 1.5rem max(var(--page-gutter), calc((100% - 88rem) / 2 + var(--page-gutter))) 2rem;
   border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between;
   gap: 1rem 2.5rem; color: var(--muted); font: .8rem/1.6 var(--mono); }
 .site-footer a { color: var(--ink); text-decoration: none; }
@@ -16,7 +17,7 @@ kalm-settings-menu { position: relative; display: block; flex: 0 0 44px; width: 
   .site-header-inner { min-height: 4.5rem; gap: .5rem; flex-wrap: wrap; }
   .brand { margin-right: auto; }
   kalm-site-nav { margin-left: 0; }
-  .site-footer { margin-top: 3rem; padding-inline: 1rem; font-size: .72rem; }
+  .site-footer { margin-top: 3rem; font-size: .72rem; }
 }
 
 .settings-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem; padding: .1rem; }

@@ -78,10 +78,19 @@ export function enhanceDocumentScrollbar() {
       },
     });
   };
+  // Wheel and touch gestures inside independently scrolling panels belong
+  // to those panels, even when they have reached their own boundary.
+  const isDocumentGesture = (event: Event) => !event.composedPath().some(node => {
+    if (!(node instanceof HTMLElement) || node === document.body || node === root) return false;
+    const overflow = getComputedStyle(node).overflowY;
+    return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') &&
+      node.scrollHeight > node.clientHeight + 1;
+  });
   const pullAtEdge = (distance: number) => {
     const surface = document.scrollingElement;
     if (!surface || track.hidden || !track.hasAttribute('data-visible') || reduced.matches || distance === 0) return;
     const range = Math.max(0, surface.scrollHeight - surface.clientHeight);
+    if (range <= 1) return;
     const atBottom = distance > 0 && surface.scrollTop >= range - 1;
     const atTop = distance < 0 && surface.scrollTop <= 1;
     if (!atBottom && !atTop) return;
@@ -271,13 +280,15 @@ export function enhanceDocumentScrollbar() {
       if (!track.hidden) renderThumb(surface.scrollTop);
     });
   }, { passive: true });
-  window.addEventListener('wheel', event => pullAtEdge(event.deltaY), { passive: true });
+  window.addEventListener('wheel', event => {
+    if (!event.defaultPrevented && isDocumentGesture(event)) pullAtEdge(event.deltaY);
+  }, { passive: true });
   let touchY: number | undefined;
   window.addEventListener('touchstart', event => { touchY = event.touches[0]?.clientY; }, { passive: true });
   window.addEventListener('touchmove', event => {
     const y = event.touches[0]?.clientY;
     if (y === undefined || touchY === undefined) return;
-    pullAtEdge(touchY - y);
+    if (!event.defaultPrevented && isDocumentGesture(event)) pullAtEdge(touchY - y);
     touchY = y;
   }, { passive: true });
   window.addEventListener('touchend', () => { touchY = undefined; releaseEdgeOverscroll(); }, { passive: true });
