@@ -14,6 +14,7 @@ export function enhanceDocumentScrollbar() {
   if (!thumb.parentElement) track.append(thumb);
   if (!track.parentElement) document.body.append(track);
   root.dataset.scrollbarReady = '';
+  delete root.dataset.scrollbarPending;
 
   let frame = 0;
   let scrollFrame = 0;

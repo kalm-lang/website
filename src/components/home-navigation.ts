@@ -91,7 +91,7 @@ function animateHomeArrival(fromTop = false) {
     homeArrival.fromTo(setupWizard,
       { autoAlpha: 0, y: -12 },
       { autoAlpha: 1, y: 0, duration: 0.58 },
-      '-=0.45',
+      0.1,
     );
     if (welcome) {
       homeArrival
@@ -100,7 +100,7 @@ function animateHomeArrival(fromTop = false) {
           { autoAlpha: 1, y: 0, filter: 'blur(0px)', scale: 1, duration: 0.7, ease: 'power3.out' },
           '<+=0.06',
         )
-        .to({}, { duration: 1.8 })
+        .to({}, { duration: 1.0 })
         .to(setupWizard.querySelector('[data-welcome-line="welcome"]'),
           { autoAlpha: 0, y: -12, filter: 'blur(4px)', duration: 0.48, ease: 'power2.inOut' },
         )
@@ -109,7 +109,7 @@ function animateHomeArrival(fromTop = false) {
           { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.68, ease: 'power2.out' },
           '-=0.18',
         )
-        .to({}, { duration: 3.4 })
+        .to({}, { duration: 1.6 })
         .to(setupWizard.querySelector('[data-welcome-line="setup"]'),
           { autoAlpha: 0, y: -10, filter: 'blur(3px)', duration: 0.58, ease: 'power2.inOut' },
         )
@@ -123,7 +123,7 @@ function animateHomeArrival(fromTop = false) {
         });
     }
   }
-  homeArrival.timeScale(1.4);
+  homeArrival.timeScale(3.2);
 }
 
 export function enhanceHomeNavigation() {
