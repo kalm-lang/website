@@ -50,6 +50,10 @@ export function enhanceSectionNavigation() {
     restoreSidebar(section, true);
     openFrame = requestAnimationFrame(() => {
       panel.dataset.open = '';
+      panel.inert = false;
+      const current = panel.querySelector<HTMLElement>('[aria-current="page"]') ??
+        panel.querySelector<HTMLElement>('a');
+      current?.focus({ preventScroll: true });
     });
   };
   const closePanel = () => {
@@ -60,6 +64,7 @@ export function enhanceSectionNavigation() {
     }
     panel.removeAttribute('data-open');
     panel.dataset.closing = '';
+    panel.inert = true;
     trigger?.setAttribute('aria-expanded', 'false');
     closeTimer = setTimeout(() => {
       details.open = false;
@@ -69,6 +74,8 @@ export function enhanceSectionNavigation() {
   const resize = () => {
     clearTransition();
     details.open = !mobile.matches;
+    panel.inert = mobile.matches;
+    trigger?.setAttribute('aria-expanded', 'false');
     restoreSidebar(section, !mobile.matches);
   };
   mobile.addEventListener('change', resize);
@@ -125,7 +132,7 @@ export function enhanceSectionNavigation() {
       closePanel();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && mobile.matches && details.open) {
+    if (event.key === 'Escape' && mobile.matches && details.open && !panel.inert) {
       closePanel();
       (trigger ?? summary)?.focus({ preventScroll: true });
     }

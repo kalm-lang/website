@@ -52,6 +52,7 @@ export function enhanceSearch() {
   const more = dialog.querySelector<HTMLButtonElement>('.search-more')!;
   const body = dialog.querySelector<HTMLElement>('.search-dialog-body')!;
   const filters = dialog.querySelector<HTMLFieldSetElement>('.search-filters')!;
+  let returnFocus: HTMLElement | null = null;
   let index: Promise<Entry[]> | undefined;
   let revision = 0;
   let timer = 0;
@@ -85,13 +86,20 @@ export function enhanceSearch() {
       location.replace('/');
       return;
     }
-    if (restoreFocus) trigger.focus();
+    if (restoreFocus) {
+      if (returnFocus?.closest('[inert]')) returnFocus = document.querySelector('.menu-button');
+      returnFocus?.focus({ preventScroll: true });
+    }
+    returnFocus = null;
   };
 
-  const openSearch = (query?: string) => {
+  const openSearch = (query?: string, launcher = document.activeElement) => {
     if (query !== undefined) input.value = query;
     syncPanel(input.value);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      returnFocus = launcher instanceof HTMLElement ? launcher : trigger;
+      dialog.showModal();
+    }
     input.focus();
   };
 
@@ -213,7 +221,7 @@ export function enhanceSearch() {
     event.preventDefault();
     event.stopImmediatePropagation();
     const query = new URL(location.href).searchParams.get('q');
-    openSearch(query ?? undefined);
+    openSearch(query ?? undefined, link);
     if (input.value.trim()) void run();
   }, true);
   document.addEventListener('keydown', event => {
@@ -240,6 +248,7 @@ export function enhanceSearch() {
   const handleEscape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       closeSearch();
     }
   };

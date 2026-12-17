@@ -1,5 +1,5 @@
-html:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable]) { scrollbar-width: none; }
-html:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable])::-webkit-scrollbar { width: 0; height: 0; }
+html[data-scrollbar-ready]:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable]) { scrollbar-width: none; }
+html[data-scrollbar-ready]:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable])::-webkit-scrollbar { width: 0; height: 0; }
 html[data-scrollbar-dragging] { scroll-behavior: auto; }
 
 /* Style inner content scrollbars; dialogs and navigation menus stay native. */
@@ -51,8 +51,8 @@ html[data-home-scrollbar-fade] .document-scrollbar {
   .document-scrollbar, .document-scrollbar-thumb { transition: none; }
 }
 @media (max-width: 700px) {
-  html:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable]) { scrollbar-width: auto; }
-  html:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable])::-webkit-scrollbar { width: auto; height: auto; }
+  html[data-scrollbar-ready]:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable]) { scrollbar-width: auto; }
+  html[data-scrollbar-ready]:not([data-scrollbar-style='native']):not([data-scrollbar-unavailable])::-webkit-scrollbar { width: auto; height: auto; }
   .document-scrollbar { display: none !important; }
 }
 

@@ -131,7 +131,7 @@ class SetupWizard extends HTMLElement {
     root.dataset.dialogOpen = '';
     if (!this.reduced()) {
       // Set initial styles before showModal to avoid a fully painted first frame.
-      gsap.set(this.dialog, {'--setup-backdrop-alpha': 0, '--setup-backdrop-blur': '0px'});
+      gsap.set(this.dialog, {'--setup-backdrop-alpha': 0});
       gsap.set(this.surface, {opacity: 0});
     }
     this.dialog.showModal();
@@ -154,7 +154,7 @@ class SetupWizard extends HTMLElement {
     this.animation
       .fromTo(this.rays, {opacity: 0}, {opacity: .14, duration: .24, ease: 'sine.inOut'}, 0)
       .to(this.rays, {opacity: 0, duration: .54, ease: 'power2.inOut'}, .26)
-      .to(this.dialog, {'--setup-backdrop-alpha': .58, '--setup-backdrop-blur': '6px', duration: .55, ease: 'power2.out'}, .1)
+      .to(this.dialog, {'--setup-backdrop-alpha': .58, duration: .55, ease: 'power2.out'}, .1)
       .to(this.launchLabel, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart)
       .to(this.surface, {
         x: 0, y: 0, scaleX: 1, scaleY: 1,
@@ -191,7 +191,7 @@ class SetupWizard extends HTMLElement {
     if (this.reduced()) { finish(); return; }
     this.animation = gsap.timeline({onComplete: finish})
       .to(this.surface, {opacity: 0, scale: .985, y: 4, duration: .22, ease: 'power2.inOut'}, 0)
-      .to(this.dialog, {'--setup-backdrop-alpha': 0, '--setup-backdrop-blur': '0px', duration: .22, ease: 'power2.inOut'}, 0);
+      .to(this.dialog, {'--setup-backdrop-alpha': 0, duration: .22, ease: 'power2.inOut'}, 0);
   }
 
   private prepareReveal(button: HTMLElement, trigger: DOMRect) {
@@ -266,7 +266,6 @@ class SetupWizard extends HTMLElement {
     // The completed step keeps its footer hidden independently of the reveal.
     gsap.set(this.dialog.querySelector('.setup-dialog-footer'), {clearProps: 'opacity,transform'});
     this.dialog.style.removeProperty('--setup-backdrop-alpha');
-    this.dialog.style.removeProperty('--setup-backdrop-blur');
   }
 
   private showStep(next: number, animate = true) {
@@ -275,6 +274,7 @@ class SetupWizard extends HTMLElement {
     const stage = this.querySelector<HTMLElement>('.setup-stage')!;
     const apply = () => {
       this.step = step;
+      this.surface.scrollTop = 0;
       this.querySelectorAll<HTMLElement>('[data-setup-step]').forEach(panel => panel.hidden = Number(panel.dataset.setupStep) !== step);
       const panel = this.querySelector<HTMLElement>(`[data-setup-step="${step}"]`)!;
       this.dialog.setAttribute('aria-labelledby', panel.dataset.setupHeading!);

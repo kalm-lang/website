@@ -43,7 +43,7 @@ export function setupWizard() {
     <div class="setup-wizard-inner">
       <button class="setup-icon-button setup-dismiss" type="button" data-setup-dismiss aria-label="Dismiss setup" title="Dismiss setup">${icon('x')}</button>
       <div class="setup-invitation">
-        <span class="setup-invitation-copy">Choose how you write Kalm and use your terminal</span>
+        <span class="setup-invitation-copy">Choose your Kalm syntax and terminal</span>
       </div>
       <button class="setup-start" type="button" data-setup-open aria-haspopup="dialog" aria-controls="setup-dialog">Let’s set up ${icon('arrow-up-right')}</button>
     </div>
