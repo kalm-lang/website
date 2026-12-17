@@ -44,7 +44,10 @@ class CodeCompare extends HTMLElement {
     const stage = this.querySelector<HTMLElement>(':scope > .comparison-panes')!;
     const beforeHeight = stage.getBoundingClientRect().height;
     const beforeWidth = this.getBoundingClientRect().width;
+    // Finish an interrupted transition before measuring the next layout.
+    this.timeline?.progress(1);
     this.timeline?.kill();
+    gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
     const home = this.hasAttribute('data-home');
     const modal = !!this.closest('dialog');
     const showcase = this.policy.presentation === 'showcase';
@@ -69,9 +72,11 @@ class CodeCompare extends HTMLElement {
       const expand = this.sideBySide && !home && !modal;
       const width = expand ? Math.max(normalWidth, availableWidth) : normalWidth;
       this.style.width = expand ? width + 'px' : '';
-      const splitWidth = !home && !modal ? Math.max(normalWidth, availableWidth) : normalWidth;
-      const stacked =
-        modal || splitWidth < 57 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const splitWidth = modal
+        ? Math.min(960, window.innerWidth - 32) - 64
+        : !home ? Math.max(normalWidth, availableWidth) : normalWidth;
+      const minimumWidth = modal ? 36 : 57;
+      const stacked = splitWidth < minimumWidth * parseFloat(getComputedStyle(document.documentElement).fontSize);
       this.dataset.stacked = String(stacked);
       const explanation = this.querySelector<HTMLElement>('.script-unavailable');
       if (explanation)
@@ -125,7 +130,7 @@ class CodeCompare extends HTMLElement {
       return;
     }
     this.timeline = gsap.timeline();
-    this.timeline.to(stage, { opacity: 0.2, y: -2, duration: 0.055, ease: 'power1.in' }).add(() => {
+    this.timeline.to(stage, { opacity: 0.25, y: -2, duration: 0.1, ease: 'power1.in' }).add(() => {
       gsap.set(stage, { clearProps: 'height,overflow' });
       apply();
       const height = stage.getBoundingClientRect().height;
@@ -145,7 +150,7 @@ class CodeCompare extends HTMLElement {
           height,
           opacity: 1,
           y: 0,
-          duration: 0.14,
+          duration: 0.24,
           ease: 'power2.out',
           onComplete: () => {
             gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });

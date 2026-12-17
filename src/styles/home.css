@@ -70,6 +70,12 @@
   margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card);
   color: var(--ink); background: var(--surface); }
 .feature-dialog[open] { display: flex; flex-direction: column; overflow: visible; perspective: 1400px; }
+.feature-dialog:has(kalm-code-compare[data-layout='split'][data-stacked='false']) {
+  width: min(60rem, calc(100vw - 2rem));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feature-dialog[open]:not([data-transition]) { transition: width .32s cubic-bezier(.22,.75,.25,1); }
+}
 .feature-dialog[data-card-enhanced] { border: 0; background: transparent; }
 .card-turn-surface { display: grid; min-height: 0; transform-style: preserve-3d; border-radius: inherit; }
 .card-turn-front, .card-turn-back { grid-area: 1 / 1; min-width: 0; min-height: 0; backface-visibility: hidden; border: 1px solid var(--line); border-radius: inherit; background: var(--surface); overflow: hidden; }
