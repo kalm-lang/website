@@ -18,7 +18,7 @@ export function searchEntry(page, html) {
 }
 
 export function searchPage() {
-  return `<main id="main" tabindex="0" class="search-page">
+  return `<main id="main" tabindex="-1" class="search-page">
     <h1 class="sr-only">Search</h1>
     <form class="search-form" role="search" action="/search/">
       <label class="sr-only" for="site-query">Search Kalm</label>

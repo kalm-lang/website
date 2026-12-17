@@ -40,7 +40,7 @@ export function home() {
   const greetingCode = markdown(greetingSource, greeting.source, 'greeting')
     .replaceAll('EditableName', '<span data-greeting-slot></span>');
   const notes = contentFiles('home/notes').map(readDocument).sort((a, b) => a.order - b.order);
-  return `<main id="main" tabindex="0" class="home">
+  return `<main id="main" tabindex="-1" class="home">
     <section class="hero">
       <div>
         <h1>A calm way<br><em>to write for the JVM.</em></h1>

@@ -57,7 +57,7 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
 }
 export function article(route, body, feature = '') {
   if (route.questions) {
-    return `<main id="main" tabindex="0" class="quiz-main">
+    return `<main id="main" tabindex="-1" class="quiz-main">
       <h1 class="sr-only">${escape(route.title)}</h1>${feature}
     </main>`;
   }
@@ -65,7 +65,7 @@ export function article(route, body, feature = '') {
   const articleStyle = route.section === 'examples' ? ' example-article'
     : route.path === languageIndex ? ' language-index'
     : route.path.startsWith(languageIndex) ? ' language-entry' : '';
-  return `<main id="main" tabindex="0" class="page-layout">
+  return `<main id="main" tabindex="-1" class="page-layout">
     <aside class="sidebar" data-section="${route.section}">${sidebar(route)}</aside><script>(${restoreSidebar.toString()})(${JSON.stringify(route.section)},true)</script>
     <article class="article${articleStyle}">
       <header class="article-header"><h1>${escape(route.title)}</h1></header>

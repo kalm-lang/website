@@ -54,7 +54,7 @@ function writeAgentGuide(pages, introduction, index, write) {
 }
 
 export function notFound() {
-  return `<main id="main" tabindex="0" class="missing-page">
+  return `<main id="main" tabindex="-1" class="missing-page">
     <div class="missing-mark" aria-hidden="true"><span>4</span><span>0</span><span>4</span></div>
     <h1>Page not found</h1>
     <p>The address may have changed. Search for the page or head home.</p>

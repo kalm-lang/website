@@ -76,7 +76,7 @@
 .setup-choice-description { color: var(--muted); font: .86rem/1.5 var(--body); }
 .setup-example { display: flex; flex-direction: column; width: 100%; min-height: 4.5rem; margin-top: auto;
   padding: .75rem 0 0; border-top: 1px solid var(--line); }
-.setup-example code { display: block; overflow-x: auto; white-space: pre; color: var(--ink); font: .75rem/1.6 var(--mono); }
+.setup-example code { display: block; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--ink); font: .75rem/1.6 var(--mono); }
 .setup-example code span { color: var(--accent); }
 .setup-example code em { color: var(--muted); font-style: normal; }
 .setup-dialog-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
