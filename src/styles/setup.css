@@ -35,20 +35,15 @@
 .setup-finish .icon { width: .95rem; height: .95rem; }
 .setup-dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); background: transparent;
-  --setup-backdrop-progress: 1; }
+  --dialog-backdrop-progress: 1; }
 .setup-dialog[open] { display: grid; place-items: center; }
 .setup-dialog-surface { position: relative; z-index: 1; width: min(46rem, calc(100% - 2rem));
   display: flex; flex-direction: column; height: min(34rem, 90dvh); max-height: min(90dvh, 48rem);
   margin: auto; padding: 0; overflow: hidden;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: 0 16px 48px rgb(0 0 0 / .2); }
 .setup-dialog-surface::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  opacity: var(--setup-edge-light, 0); box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 26px color-mix(in srgb, var(--accent) 16%, transparent); }
-.setup-dialog::backdrop { background: rgb(22 24 21 / .62); backdrop-filter: blur(4px); opacity: var(--setup-backdrop-progress, 1); }
-.setup-sunlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--accent); }
-.setup-ray-window { position: absolute; inset: 0; overflow: hidden; }
-.setup-sunlight-rays { position: absolute; display: block; max-width: none; opacity: 0; transform-origin: center; }
-.setup-launch-label { position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center;
-  border: 1px solid transparent; color: var(--accent-ink); white-space: nowrap; }
+  opacity: var(--dialog-edge-light, 0); box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 26px color-mix(in srgb, var(--accent) 16%, transparent); }
+.setup-dialog::backdrop { background: rgb(22 24 21 / .62); backdrop-filter: blur(4px); opacity: var(--dialog-backdrop-progress, 1); }
 .setup-dialog-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
   min-height: 4rem; padding: .75rem clamp(1rem, 4vw, 2rem); border-bottom: 1px solid var(--line);
   background: var(--surface); color: var(--ink); font: 400 1.4rem/1.3 var(--heading); }

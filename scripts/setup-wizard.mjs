@@ -1,30 +1,5 @@
 import {icon} from '../shared/icons.mjs';
-
-function sunlight() {
-  const rays = Array.from({length: 14}, (_, index) => {
-    const halfWidth = (index % 3 === 0 ? 2.6 : 1.8) * Math.PI / 180;
-    const x = (Math.cos(halfWidth) * 1000).toFixed(2);
-    const y = (Math.sin(halfWidth) * 1000).toFixed(2);
-    return `<path d="M 0 0 L ${x} -${y} L ${x} ${y} Z" transform="rotate(${-70 + index * 140 / 13})"/>`;
-  }).join('');
-  return `<div class="setup-sunlight" aria-hidden="true" hidden>
-    <div class="setup-launch-label"></div>
-    <div class="setup-ray-window">
-    <svg class="setup-sunlight-rays" viewBox="-1000 -1000 2000 2000" focusable="false">
-      <defs>
-        <radialGradient id="setup-sunlight-fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1000">
-          <stop offset="0" stop-color="currentColor"/>
-          <stop offset=".12" stop-color="currentColor" stop-opacity=".95"/>
-          <stop offset=".35" stop-color="currentColor" stop-opacity=".7"/>
-          <stop offset=".74" stop-color="currentColor" stop-opacity=".28"/>
-          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <g fill="url(#setup-sunlight-fade)">${rays}</g>
-    </svg>
-    </div>
-  </div>`;
-}
+import {dialogMorphEffects} from './dialog-morph.mjs';
 
 function choice(setting, value, title, description, example) {
   return `<button class="setup-choice" type="button" data-setup-choice="${setting}" data-value="${value}" aria-pressed="false">
@@ -45,10 +20,10 @@ export function setupWizard() {
       <div class="setup-invitation">
         <span class="setup-invitation-copy">Choose your Kalm syntax and terminal</span>
       </div>
-      <button class="setup-start" type="button" data-setup-open aria-haspopup="dialog" aria-controls="setup-dialog">Let’s set up ${icon('arrow-up-right')}</button>
+      <button class="setup-start" type="button" data-setup-open aria-haspopup="dialog" aria-controls="setup-dialog">Let’s set up</button>
     </div>
     <dialog class="setup-dialog" id="setup-dialog" aria-labelledby="setup-heading-language" aria-describedby="setup-description-language">
-      ${sunlight()}
+      ${dialogMorphEffects('setup')}
       <div class="setup-dialog-surface">
       <div class="setup-dialog-header"><span>Setup</span><button class="setup-icon-button" type="button" data-setup-close aria-label="Close setup" title="Close setup">${icon('x')}</button></div>
       <div class="setup-dialog-progress" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span></span></div>

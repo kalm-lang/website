@@ -1,6 +1,7 @@
 import {applyPreferences} from '../../shared/preferences.mjs';
 import {icon} from '../../shared/icons.mjs';
 import {gsap} from 'gsap';
+import {DialogMorph} from './dialog-morph';
 
 const completeKey = 'kalm-setup-complete';
 
@@ -16,6 +17,7 @@ class SetupWizard extends HTMLElement {
   private rayWindow!: HTMLElement;
   private launchLabel!: HTMLElement;
   private returnTarget?: HTMLElement;
+  private morph!: DialogMorph;
   private animation?: gsap.core.Timeline;
   private transition?: 'opening' | 'closing';
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,10 +30,11 @@ class SetupWizard extends HTMLElement {
     if (document.documentElement.hasAttribute('data-home-intro')) this.dataset.welcome = 'true';
     this.dialog = this.querySelector<HTMLDialogElement>('dialog')!;
     this.surface = this.dialog.querySelector<HTMLElement>('.setup-dialog-surface')!;
-    this.sunlight = this.dialog.querySelector<HTMLElement>('.setup-sunlight')!;
-    this.rays = this.dialog.querySelector<SVGSVGElement>('.setup-sunlight-rays')!;
-    this.rayWindow = this.dialog.querySelector<HTMLElement>('.setup-ray-window')!;
-    this.launchLabel = this.dialog.querySelector<HTMLElement>('.setup-launch-label')!;
+    this.sunlight = this.dialog.querySelector<HTMLElement>('.dialog-morph-effects')!;
+    this.rays = this.dialog.querySelector<SVGSVGElement>('.dialog-morph-rays')!;
+    this.rayWindow = this.dialog.querySelector<HTMLElement>('.dialog-morph-ray-window')!;
+    this.launchLabel = this.dialog.querySelector<HTMLElement>('.dialog-morph-label')!;
+    this.morph = new DialogMorph({dialog: this.dialog, surface: this.surface, label: this.launchLabel, rays: this.rays, rayWindow: this.rayWindow});
     const preferences = this.preferences();
     if (preferences.os !== 'auto') applyPreferences({...preferences, os: 'auto'});
     this.renderShells();
@@ -133,21 +136,18 @@ class SetupWizard extends HTMLElement {
     root.dataset.dialogOpen = '';
     if (!this.reduced()) {
       // Set initial styles before showModal to avoid a fully painted first frame.
-      gsap.set(this.dialog, {'--setup-backdrop-progress': 0});
+      gsap.set(this.dialog, {'--dialog-backdrop-progress': 0});
       gsap.set(this.surface, {opacity: 0});
     }
     this.dialog.showModal();
     this.focusHeading();
     if (this.reduced()) return;
-    const reveal = this.prepareReveal(button, trigger);
+    const reveal = this.morph.prepare(button, trigger);
     gsap.set(this.surface, {opacity: 1, transformOrigin: '0 0', ...reveal.launch});
     reveal.mask(0);
     this.sunlight.hidden = false;
     this.transition = 'opening';
     this.setBusy(true);
-    const travel = {duration: .6, ease: 'power3.inOut'};
-    const travelStart = .06;
-    const lightSweep = {progress: 0};
     this.animation = gsap.timeline({
       onReverseComplete: () => this.finishClose(),
       onComplete: () => {
@@ -158,26 +158,9 @@ class SetupWizard extends HTMLElement {
         this.focusHeading();
       },
     });
-    this.animation
-      .fromTo(this.rays, {opacity: 0}, {opacity: .14, duration: .24, ease: 'sine.inOut'}, 0)
-      .to(this.rays, {opacity: 0, duration: .54, ease: 'power2.inOut'}, .26)
-      .to(this.dialog, {'--setup-backdrop-progress': 1, duration: .55, ease: 'power2.out'}, .1)
-      .to(this.launchLabel, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart)
-      .to(this.surface, {
-        x: 0, y: 0, scaleX: 1, scaleY: 1,
-        borderTopLeftRadius: '12px 12px', borderTopRightRadius: '12px 12px',
-        borderBottomLeftRadius: '12px 12px', borderBottomRightRadius: '12px 12px',
-        ...travel,
-      }, travelStart)
-      // Keep the pattern still; only its visible front follows the card.
-      .to(lightSweep, {progress: 1, ...travel, onUpdate: () => reveal.mask(lightSweep.progress)}, travelStart)
-      .to(this.surface, {...reveal.surfaceStyle, duration: .4, ease: 'power2.inOut'}, .12)
-      .fromTo(this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer'),
-        {opacity: 0, y: 6}, {opacity: 1, y: 0, duration: .33, stagger: .02, ease: 'power2.out'}, .4)
-      .fromTo(this.dialog.querySelectorAll('[data-setup-step]:not([hidden]) .setup-choice'),
-        {opacity: 0, y: 6}, {opacity: 1, y: 0, duration: .33, stagger: .02, ease: 'power2.out'}, .45)
-      .to(this.surface, {'--setup-edge-light': .6, duration: .22, ease: 'power2.out'}, .3)
-      .to(this.surface, {'--setup-edge-light': 0, duration: .33, ease: 'power2.inOut'}, .52);
+    this.morph.opening(this.animation, reveal,
+      [...this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer')],
+      [...this.dialog.querySelectorAll('[data-setup-step]:not([hidden]) .setup-choice')]);
   }
 
   private close() {
@@ -212,29 +195,20 @@ class SetupWizard extends HTMLElement {
         trigger.bottom <= 0 || trigger.top >= innerHeight) {
       this.animation = gsap.timeline({onComplete: () => this.finishClose()})
         .to(this.surface, {opacity: 0, scale: .985, y: 4, duration: .22, ease: 'power2.inOut'}, 0)
-        .to(this.dialog, {'--setup-backdrop-progress': 0, duration: .22, ease: 'power2.inOut'}, 0);
+        .to(this.dialog, {'--dialog-backdrop-progress': 0, duration: .22, ease: 'power2.inOut'}, 0);
       return;
     }
 
-    const reveal = this.prepareReveal(button, trigger);
+    const reveal = this.morph.prepare(button, trigger);
     this.returnTarget = button;
     button.dataset.setupReturnTarget = '';
     this.sunlight.hidden = false;
     gsap.set(this.surface, {transformOrigin: '0 0'});
     gsap.set(this.launchLabel, {opacity: 0});
 
-    const travel = {duration: .54, ease: 'power3.inOut'};
-    const travelStart = .1;
-    const {backgroundColor, borderColor, boxShadow, ...geometry} = reveal.launch;
-    this.animation = gsap.timeline({onComplete: () => this.finishClose()})
-      .to(this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer'),
-        {opacity: 0, y: 6, duration: .22, stagger: {each: .015, from: 'end'}, ease: 'power2.in'}, 0)
-      .to(this.surface, {...geometry, ...travel}, travelStart)
-      .to(this.surface, {backgroundColor, borderColor, boxShadow, duration: .4, ease: 'power2.inOut'}, .24)
-      .to(this.surface, {'--setup-edge-light': .6, duration: .2, ease: 'power2.out'}, .08)
-      .to(this.surface, {'--setup-edge-light': 0, duration: .28, ease: 'power2.inOut'}, .28)
-      .to(this.dialog, {'--setup-backdrop-progress': 0, duration: .54, ease: 'power2.inOut'}, travelStart)
-      .to(this.launchLabel, {opacity: 1, duration: .12, ease: 'power2.out'}, .52);
+    this.animation = gsap.timeline({onComplete: () => this.finishClose()});
+    this.morph.closing(this.animation, reveal,
+      [...this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer')]);
   }
 
   private finishClose() {
@@ -247,73 +221,6 @@ class SetupWizard extends HTMLElement {
     if (this.step === 3) this.hidden = true;
   }
 
-  private prepareReveal(button: HTMLElement, trigger: DOMRect) {
-    const viewport = this.dialog.getBoundingClientRect();
-    const card = this.surface.getBoundingClientRect();
-    const origin = {x: trigger.left + trigger.width / 2, y: trigger.top + trigger.height / 2};
-    const center = {x: card.left + card.width / 2, y: card.top + card.height / 2};
-    const radius = Math.hypot(
-      Math.max(Math.abs(origin.x - viewport.left), Math.abs(viewport.right - origin.x)),
-      Math.max(Math.abs(origin.y - viewport.top), Math.abs(viewport.bottom - origin.y)),
-    );
-    const angle = Math.atan2(center.y - origin.y, center.x - origin.x) * 180 / Math.PI;
-    const buttonStyle = getComputedStyle(button);
-    const cardStyle = getComputedStyle(this.surface);
-    const surfaceStyle = {
-      backgroundColor: cardStyle.backgroundColor,
-      borderColor: cardStyle.borderTopColor,
-      boxShadow: cardStyle.boxShadow,
-    };
-    const scaleX = trigger.width / card.width;
-    const scaleY = trigger.height / card.height;
-    const corner = parseFloat(buttonStyle.borderTopLeftRadius);
-    this.launchLabel.replaceChildren(...Array.from(button.childNodes, node => node.cloneNode(true)));
-    gsap.set(this.launchLabel, {
-      left: trigger.left - viewport.left, top: trigger.top - viewport.top, width: trigger.width, height: trigger.height,
-      font: buttonStyle.font, gap: buttonStyle.gap, padding: buttonStyle.padding, color: buttonStyle.color, opacity: 1,
-    });
-    const sourceIcon = button.querySelector('.icon');
-    const labelIcon = this.launchLabel.querySelector('.icon');
-    if (sourceIcon && labelIcon) {
-      const iconStyle = getComputedStyle(sourceIcon);
-      gsap.set(labelIcon, {width: iconStyle.width, height: iconStyle.height});
-    }
-    const launchCorner = `${corner / scaleX}px ${corner / scaleY}px`;
-    const launch = {
-      x: trigger.left - card.left, y: trigger.top - card.top, scaleX, scaleY,
-      borderTopLeftRadius: launchCorner, borderTopRightRadius: launchCorner,
-      borderBottomLeftRadius: launchCorner, borderBottomRightRadius: launchCorner,
-      backgroundColor: buttonStyle.backgroundColor, borderColor: buttonStyle.borderTopColor, boxShadow: buttonStyle.boxShadow,
-    };
-    gsap.set(this.rays, {
-      left: origin.x - viewport.left - radius, top: origin.y - viewport.top - radius,
-      width: radius * 2, height: radius * 2, rotation: angle, scale: 1, x: 0, y: 0, opacity: 0,
-    });
-    const dx = center.x - origin.x;
-    const dy = center.y - origin.y;
-    const distance = Math.hypot(dx, dy);
-    const direction = distance > .01 ? {x: dx / distance, y: dy / distance} : {x: 0, y: 1};
-    const mask = (progress: number) => {
-      const front = {
-        x: origin.x - viewport.left + dx * progress,
-        y: origin.y - viewport.top + dy * progress,
-      };
-      const width = trigger.width + (card.width - trigger.width) * progress;
-      const height = trigger.height + (card.height - trigger.height) * progress;
-      const leadingEdge = (Math.abs(direction.x) * width + Math.abs(direction.y) * height) / 2;
-      front.x += direction.x * leadingEdge;
-      front.y += direction.y * leadingEdge;
-      // Bow the shadow toward the middle of the fan so the outer rays stay longest.
-      // Its circle contains the light source and follows the card's leading edge.
-      const shadowRadius = (distance * progress + leadingEdge) * .65;
-      const shadowX = front.x - direction.x * shadowRadius;
-      const shadowY = front.y - direction.y * shadowRadius;
-      const feather = Math.max(24, Math.min(width, height) * .12);
-      this.rayWindow.style.maskImage = `radial-gradient(circle ${shadowRadius}px at ${shadowX}px ${shadowY}px, transparent ${Math.max(0, shadowRadius - feather)}px, #000 ${shadowRadius + feather}px)`;
-    };
-    return {launch, surfaceStyle, mask};
-  }
-
   private resetPresentation() {
     if (this.returnTarget) delete this.returnTarget.dataset.setupReturnTarget;
     this.returnTarget = undefined;
@@ -324,12 +231,12 @@ class SetupWizard extends HTMLElement {
     this.rayWindow.style.removeProperty('mask-image');
     gsap.set(this.launchLabel, {clearProps: 'all'});
     this.launchLabel.replaceChildren();
-    gsap.set(this.surface, {clearProps: 'opacity,visibility,transform,transformOrigin,borderRadius,backgroundColor,borderColor,boxShadow,--setup-edge-light'});
+    gsap.set(this.surface, {clearProps: 'opacity,visibility,transform,transformOrigin,borderRadius,backgroundColor,borderColor,boxShadow,--dialog-edge-light'});
     gsap.set(this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, [data-setup-step] h2, .setup-description, .setup-choice, .setup-success'),
       {clearProps: 'opacity,visibility,transform'});
     // The completed step keeps its footer hidden independently of the reveal.
     gsap.set(this.dialog.querySelector('.setup-dialog-footer'), {clearProps: 'opacity,transform'});
-    this.dialog.style.removeProperty('--setup-backdrop-progress');
+    this.dialog.style.removeProperty('--dialog-backdrop-progress');
   }
 
   private showStep(next: number, animate = true) {
