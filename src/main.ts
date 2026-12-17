@@ -10,7 +10,6 @@ import {enhanceSectionNavigation} from './components/section-nav';
 import {enhanceDocumentScrollbar} from './components/document-scrollbar';
 import {enhanceMainFocus} from './components/main-focus';
 import './components/setup-wizard';
-import './components/quiz';
 import {enhanceSearch} from './components/search';
 
 enhanceFeatureDialogs();

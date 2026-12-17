@@ -21,3 +21,15 @@ test('loads the home page and the match example without browser errors', async (
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('keeps the learning path while excluding deferred quizzes', async ({ page, request }) => {
+  await page.goto('/learn/');
+  await expect(page.getByRole('link', { name: /learning path/i }).first()).toBeVisible();
+  await expect(page.locator('a[href^="/learn/quizzes/"]')).toHaveCount(0);
+  const search = await (await request.get('/search-index.json')).json();
+  expect(JSON.stringify(search)).not.toContain('/learn/quizzes/');
+  const raw = await (await request.get('/learn.md')).text();
+  expect(raw).not.toContain('/learn/quizzes/');
+  await page.goto('/learn/complete/');
+  await expect(page.locator('a[href^="/learn/quizzes/"]')).toHaveCount(0);
+});
