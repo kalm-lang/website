@@ -73,7 +73,7 @@ class CodeCompare extends HTMLElement {
       const width = expand ? Math.max(normalWidth, availableWidth) : normalWidth;
       this.style.width = expand ? width + 'px' : '';
       const splitWidth = modal
-        ? Math.min(960, window.innerWidth - 32) - 64
+        ? Math.min(1152, window.innerWidth - 32) - 64
         : !home ? Math.max(normalWidth, availableWidth) : normalWidth;
       const minimumWidth = modal ? 36 : 57;
       const stacked = splitWidth < minimumWidth * parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -204,7 +204,10 @@ class CodeCompare extends HTMLElement {
     window.addEventListener('pageshow', this.reset);
     window.addEventListener('resize', this.resize);
     this.observer = new ResizeObserver(() => {
-      if (!this.timeline?.isActive()) this.sync(false);
+      const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
+      const resizing = dialog?.getAnimations().some(animation =>
+        animation instanceof CSSTransition && animation.transitionProperty === 'width');
+      if (!this.timeline?.isActive() && !resizing) this.sync(false);
     });
     this.observer.observe(this.parentElement!);
   }

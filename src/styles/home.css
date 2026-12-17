@@ -71,7 +71,7 @@
   color: var(--ink); background: var(--surface); }
 .feature-dialog[open] { display: flex; flex-direction: column; overflow: visible; perspective: 1400px; }
 .feature-dialog:has(kalm-code-compare[data-layout='split'][data-stacked='false']) {
-  width: min(60rem, calc(100vw - 2rem));
+  width: min(72rem, calc(100vw - 2rem));
 }
 @media (prefers-reduced-motion: no-preference) {
   .feature-dialog[open]:not([data-transition]) { transition: width .32s cubic-bezier(.22,.75,.25,1); }
@@ -105,7 +105,9 @@
   border-radius: var(--radius-control); display: inline-grid; place-items: center; background: transparent; color: var(--muted); }
 .feature-close:hover { color: var(--accent); background: var(--soft); }
 .feature-close:focus-visible { outline-offset: -4px; }
-.feature-dialog-description { color: var(--muted); margin: 0 0 1.25rem; }
+/* Keep text at the same measure as the dialog widens for a comparison. */
+.feature-dialog-description { max-width: min(36rem, calc(100vw - 6rem)); color: var(--muted); margin: 0 0 1.25rem; }
+.feature-dialog .prose > :not(kalm-code-block):not(kalm-code-tabs):not(kalm-code-compare) { max-width: min(36rem, calc(100vw - 6rem)); }
 .feature-dialog .prose > kalm-code-block, .feature-dialog .prose > kalm-code-tabs,
 .feature-dialog .prose > kalm-code-compare { margin: .75rem 0; }
 .feature-dialog kalm-code-compare kalm-code-block { margin: 0; }
