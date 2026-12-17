@@ -28,7 +28,7 @@ function sunlight() {
 
 function choice(setting, value, title, description, example) {
   return `<button class="setup-choice" type="button" data-setup-choice="${setting}" data-value="${value}" aria-pressed="false">
-    <span class="setup-choice-heading"><strong>${title}</strong>${icon('arrow-right')}</span>
+    <span class="setup-choice-heading"><strong>${title}</strong><span class="setup-choice-action" aria-hidden="true">${icon('arrow-right')}</span></span>
     <span class="setup-choice-description">${description}</span>
     <span class="setup-example"><code>${example}</code></span>
   </button>`;
@@ -54,19 +54,19 @@ export function setupWizard() {
       <div class="setup-dialog-progress" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span></span></div>
       <div class="setup-stage">
         <section data-setup-step="0" data-setup-heading="setup-heading-language" data-setup-description="setup-description-language">
-          <h2 id="setup-heading-language" tabindex="-1">What would you like to write?</h2>
-          <p class="setup-description" id="setup-description-language">Choose a starting point for the code examples you’ll see here.</p>
+          <h2 id="setup-heading-language" tabindex="-1">Choose your Kalm</h2>
+          <p class="setup-description" id="setup-description-language">Pick the language for examples across the site.</p>
           <div class="setup-choices">
-            ${choice('dialect', 'kalm', 'Kalm', 'Build applications and libraries. Your program starts in a main function.', '<span>pub fun</span> main() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
-            ${choice('dialect', 'kalms', 'Kalm Script', 'Write quick scripts. Start with a statement and get straight to it.', 'sayLine(<em>"Hello"</em>)')}
+            ${choice('dialect', 'kalm', 'Kalm', 'For applications and libraries', '<span>pub fun</span> main() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
+            ${choice('dialect', 'kalms', 'Kalm Script', 'For scripts that run directly', 'sayLine(<em>"Hello"</em>)')}
           </div>
         </section>
         <section data-setup-step="1" data-setup-heading="setup-heading-style" data-setup-description="setup-description-style" hidden>
-          <h2 id="setup-heading-style" tabindex="-1">How do you like your blocks?</h2>
-          <p class="setup-description" id="setup-description-style">The same code, two ways to lay it out. Pick what feels natural.</p>
+          <h2 id="setup-heading-style" tabindex="-1">Choose your block style</h2>
+          <p class="setup-description" id="setup-description-style">The same code, written your way.</p>
           <div class="setup-choices">
-            ${choice('style', 'indentation', 'Indentation', 'Keep it light. Indent to show which lines belong together.', '<span>fun</span> hello() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
-            ${choice('style', 'braces', 'Braces', 'Make the boundaries explicit with opening and closing braces.', '<span>fun</span> hello() -&gt; Unit {\n    sayLine(<em>"Hello"</em>)\n}')}
+            ${choice('style', 'indentation', 'Indentation', 'Use indentation to group lines', '<span>fun</span> hello() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
+            ${choice('style', 'braces', 'Braces', 'Use braces to mark each block', '<span>fun</span> hello() -&gt; Unit {\n    sayLine(<em>"Hello"</em>)\n}')}
           </div>
         </section>
         <section data-setup-step="2" data-setup-heading="setup-heading-shell" data-setup-description="setup-description-shell" hidden>

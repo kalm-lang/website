@@ -275,7 +275,7 @@ class SetupWizard extends HTMLElement {
     const stage = this.querySelector<HTMLElement>('.setup-stage')!;
     const apply = () => {
       this.step = step;
-      this.surface.scrollTop = 0;
+      stage.scrollTop = 0;
       this.querySelectorAll<HTMLElement>('[data-setup-step]').forEach(panel => panel.hidden = Number(panel.dataset.setupStep) !== step);
       const panel = this.querySelector<HTMLElement>(`[data-setup-step="${step}"]`)!;
       this.dialog.setAttribute('aria-labelledby', panel.dataset.setupHeading!);
