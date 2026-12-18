@@ -195,7 +195,6 @@ export function enhanceSearch() {
       gsap.set(morphLabel, {opacity: 0});
       animation = gsap.timeline({onComplete: finish});
       morph.closing(animation, reveal, [form, body]);
-      animation.to(surface, {opacity: 0, duration: .16, ease: 'power2.inOut'}, .48);
       matchCorners(animation, false, radius);
       animation.timeScale(1.4);
     }
@@ -226,7 +225,6 @@ export function enhanceSearch() {
           animation = undefined;
         }});
         morph.opening(animation, reveal, [form, body], [], {sunbeams: false});
-        animation.fromTo(surface, {opacity: 0}, {opacity: 1, duration: .16, ease: 'power2.out'}, 0);
         matchCorners(animation, true, radius);
         animation.timeScale(1.35);
       } else gsap.set(dialog, {'--dialog-backdrop-progress': 1});
