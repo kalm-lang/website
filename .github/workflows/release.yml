@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Optional X.Y.Z version; empty uses kalmVersion from package.json
+        description: Optional X.Y.Z or X.Y.Z-N with a positive patch number; empty uses kalmVersion
         required: false
         type: string
       status:
@@ -44,6 +44,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - run: node --test scripts/test-release-version.mjs
       - name: Resolve and validate release version
         id: release
         env:
@@ -93,11 +94,13 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund --fetch-retries=0
       - name: Set website version
         env:
-          RELEASE_VERSION: ${{ steps.release.outputs.release_version }}
-        run: npm pkg set "kalmVersion=$RELEASE_VERSION"
+          KALM_VERSION: ${{ steps.release.outputs.version }}
+        run: npm pkg set "kalmVersion=$KALM_VERSION"
       - run: npm run check
       - run: npm run test:content
       - run: npm run build
+        env:
+          KALM_SITE_VERSION: ${{ steps.release.outputs.release_version }}
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - uses: actions/upload-artifact@v7
@@ -163,7 +166,11 @@ jobs:
           PRERELEASE: ${{ needs.website.outputs.prerelease }}
         shell: bash
         run: |
-          flags=(); [[ "$PRERELEASE" != true ]] || flags+=(--prerelease)
+          if [[ "$PRERELEASE" == true ]]; then
+            flags=(--prerelease)
+          else
+            flags=(--latest)
+          fi
           gh release create "$RELEASE_TAG" --verify-tag "${flags[@]}" \
             --title "Kalm website $RELEASE_VERSION" \
             --notes "Deploys the Kalm website for $RELEASE_VERSION."

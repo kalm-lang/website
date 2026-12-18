@@ -9,7 +9,8 @@ const origin = new URL(process.env.KALM_BASE_URL || process.env.KALM_SITE_ORIGIN
 if (!['http:', 'https:'].includes(origin.protocol) || origin.href !== origin.origin + '/') {
   throw new Error('KALM_BASE_URL must be an HTTP(S) origin without a path');
 }
-export const version = process.env.KALM_SITE_VERSION || pkg.kalmVersion;
+export const version = pkg.kalmVersion;
+export const siteVersion = process.env.KALM_SITE_VERSION || version;
 export const siteUrl = path => new URL(path, origin).href;
 const configuredUrl = (name, fallback) => {
   const url = new URL(process.env[name] || fallback);
@@ -18,7 +19,7 @@ const configuredUrl = (name, fallback) => {
 };
 const markdownVariables = {
   'base-url': origin.origin,
-  'site-version': version,
+  'site-version': siteVersion,
   'skill-url': configuredUrl('KALM_SKILL_URL', siteUrl('/skills/kalm/SKILL.md')),
   'agent-url': configuredUrl('KALM_AGENT_URL', siteUrl('/agent.md')),
   'docs-url': configuredUrl('KALM_DOCS_URL', siteUrl('/docs/')),

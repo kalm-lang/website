@@ -26,7 +26,9 @@ Temporary compilation outputs are removed afterward.
 
 ## Production deployment
 
-The **Website checks** workflow runs deployment safeguards, type checks, content checks, the production build and link check, and browser tests on branch pushes and pull requests. It can also be started manually. The **Release website** workflow runs the same gates for `vX.Y.Z[-status]` tags and for manual releases with `version` and `status` inputs. An empty manual version uses the numeric part of `kalmVersion` in `package.json`. Final releases omit the status suffix. The release build sets the footer version, deploys the site, creates the tag for manual releases, and creates a GitHub Release without assets.
+The **Website checks** workflow runs deployment safeguards, type checks, content checks, the production build and link check, and browser tests on branch pushes and pull requests. It can also be started manually. The **Release website** workflow runs the same gates for tags and manual releases. Use `v1.2.0` for the initial website release and `v1.2.0-1`, `v1.2.0-2`, and any higher positive patch number for website patches. To release manually, enter `1.2.0-1` in the version input and leave status as `final`. An empty version uses `kalmVersion` from `package.json`. Non-final releases can use a status suffix, for example `v1.2.0-1-rc`. Numbered patches are final releases, and final tags omit `-final`.
+
+The footer shows the full website release version. Documentation and specification references continue to use the base Kalm version, so the installed content packages must match `1.2.0` for a `1.2.0-1` website patch. The workflow deploys the site, creates the tag for manual releases, and creates a GitHub Release without assets.
 
 After the build passes, the deployment job uses the `prod` GitHub environment
 and its `DESTINATION_FTP_HOST`, `DESTINATION_FTP_PASSWORD`, `DESTINATION_FTP_PORT`,
