@@ -14,12 +14,13 @@ STAGING = PurePosixPath("/.deployment")
 # SemVer 2.0.0: numeric identifiers cannot have leading zeroes, except metadata.
 NUMBER = r"(?:0|[1-9][0-9]*)"
 STATUS = r"(?:-[a-z][a-z0-9-]*)?"
-TAG = re.compile(rf"v{NUMBER}\.{NUMBER}\.{NUMBER}{STATUS}")
+PATCH = r"(?:-[1-9][0-9]*)?"
+TAG = re.compile(rf"v{NUMBER}\.{NUMBER}\.{NUMBER}{PATCH}{STATUS}")
 
 
 def validate_tag(tag: str) -> None:
     if not TAG.fullmatch(tag):
-        raise ValueError("Expected a vX.Y.Z tag with an optional -status suffix, for example v1.2.3-rc-1")
+        raise ValueError("Expected vX.Y.Z with an optional positive patch number and -status suffix")
 
 
 def protected(path: PurePosixPath) -> bool:
