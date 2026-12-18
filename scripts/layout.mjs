@@ -44,7 +44,7 @@ export function layout(title, body, section = '', quiz = false, page = {}) {
       title="Settings" aria-expanded="false" aria-controls="settings-popover">${icon('settings')}</button></kalm-settings-menu>
     </div>
   </header>
-  ${quiz || compact ? '' : setupWizard()}
+  ${setupWizard(!quiz && !compact)}
   ${body}
   ${searchDialog()}
   ${compact ? '' : `<footer class="site-footer">

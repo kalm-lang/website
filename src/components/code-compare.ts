@@ -34,7 +34,7 @@ class CodeCompare extends HTMLElement {
     this.sideBySide = false;
     this.sync(false);
   };
-  private readonly preferences = () => this.sync(true);
+  private readonly preferences = () => this.sync(false);
   private readonly resize = () => {
     const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
     if (dialog) finishComparisonResize(dialog);

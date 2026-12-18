@@ -54,11 +54,17 @@ export class DialogMorph {
       gsap.set(labelIcon, {width: iconStyle.width, height: iconStyle.height});
     }
     const launchCorner = `${corner / scaleX}px ${corner / scaleY}px`;
+    // A transparent icon button has no surface to morph from. Give its
+    // temporary replica the dialog surface so the gear remains legible.
+    const transparentButton = buttonStyle.backgroundColor === 'rgba(0, 0, 0, 0)' ||
+      buttonStyle.backgroundColor === 'transparent';
     const launch = {
       x: trigger.left - card.left, y: trigger.top - card.top, scaleX, scaleY,
       borderTopLeftRadius: launchCorner, borderTopRightRadius: launchCorner,
       borderBottomLeftRadius: launchCorner, borderBottomRightRadius: launchCorner,
-      backgroundColor: buttonStyle.backgroundColor, borderColor: buttonStyle.borderTopColor, boxShadow: buttonStyle.boxShadow,
+      backgroundColor: transparentButton ? surfaceStyle.backgroundColor : buttonStyle.backgroundColor,
+      borderColor: transparentButton ? surfaceStyle.borderColor : buttonStyle.borderTopColor,
+      boxShadow: buttonStyle.boxShadow,
     };
     gsap.set(this.elements.rays, {
       left: origin.x - viewport.left - radius, top: origin.y - viewport.top - radius,
@@ -86,7 +92,9 @@ export class DialogMorph {
       const feather = Math.max(24, Math.min(width, height) * .12);
       this.elements.rayWindow.style.maskImage = `radial-gradient(circle ${shadowRadius}px at ${shadowX}px ${shadowY}px, transparent ${Math.max(0, shadowRadius - feather)}px, #000 ${shadowRadius + feather}px)`;
     };
-    return {launch, surfaceStyle, surfaceCorners, mask};
+    const iconOnly = !!sourceIcon && !button.textContent?.trim();
+    const labelTravel = {x: center.x - origin.x, y: center.y - origin.y};
+    return {launch, surfaceStyle, surfaceCorners, mask, iconOnly, labelTravel};
   }
 
 
@@ -99,8 +107,13 @@ export class DialogMorph {
         .to(this.elements.rays, {opacity: 0, duration: .54, ease: 'power2.inOut'}, .26)
         .to(lightSweep, {progress: 1, ...travel, onUpdate: () => reveal.mask(lightSweep.progress)}, travelStart);
     }
+    if (reveal.iconOnly) {
+      timeline.to(this.elements.label, {...reveal.labelTravel, ...travel}, travelStart)
+        .to(this.elements.label, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart);
+    } else {
+      timeline.to(this.elements.label, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart);
+    }
     timeline.to(this.elements.dialog, {'--dialog-backdrop-progress': 1, duration: .55, ease: 'power2.out'}, .1)
-      .to(this.elements.label, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart)
       .to(this.elements.surface, {
         x: 0, y: 0, scaleX: 1, scaleY: 1,
         ...reveal.surfaceCorners,
@@ -119,6 +132,13 @@ export class DialogMorph {
     const travel = {duration: .54, ease: 'power3.inOut'};
     const travelStart = .1;
     const {backgroundColor, borderColor, boxShadow, ...geometry} = reveal.launch;
+    if (reveal.iconOnly) {
+      gsap.set(this.elements.label, reveal.labelTravel);
+      timeline.to(this.elements.label, {x: 0, y: 0, ...travel}, travelStart)
+        .to(this.elements.label, {opacity: 1, duration: .1, ease: 'power2.out'}, .54);
+    } else {
+      timeline.to(this.elements.label, {opacity: 1, duration: .12, ease: 'power2.out'}, .52);
+    }
     timeline
       .to(parts,
         {opacity: 0, y: 6, duration: .22, stagger: {each: .015, from: 'end'}, ease: 'power2.in'}, 0)
@@ -126,7 +146,6 @@ export class DialogMorph {
       .to(this.elements.surface, {backgroundColor, borderColor, boxShadow, duration: .4, ease: 'power2.inOut'}, .24)
       .to(this.elements.surface, {'--dialog-edge-light': .6, duration: .2, ease: 'power2.out'}, .08)
       .to(this.elements.surface, {'--dialog-edge-light': 0, duration: .28, ease: 'power2.inOut'}, .28)
-      .to(this.elements.dialog, {'--dialog-backdrop-progress': 0, duration: .54, ease: 'power2.inOut'}, travelStart)
-      .to(this.elements.label, {opacity: 1, duration: .12, ease: 'power2.out'}, .52);
+      .to(this.elements.dialog, {'--dialog-backdrop-progress': 0, duration: .54, ease: 'power2.inOut'}, travelStart);
   }
 }

@@ -40,7 +40,7 @@ function addScrollArrival(timeline: gsap.core.Timeline, setupWizard: HTMLElement
 }
 
 function animateHomeArrival(fromTop = false) {
-  const setupWizard = document.querySelector<HTMLElement>('.setup-wizard:not([hidden])');
+  const setupWizard = document.querySelector<HTMLElement>('.setup-wizard:not([hidden]):not([data-dismissed])');
   const welcome = setupWizard?.dataset.welcome === 'true';
   homeArrival = gsap.timeline({
     defaults: { ease: 'power3.out' },

@@ -6,7 +6,7 @@ import {DialogMorph} from './dialog-morph';
 const completeKey = 'kalm-setup-complete';
 
 /** A persistent invitation, followed by a focused preference walkthrough. */
-class SetupWizard extends HTMLElement {
+export class SetupWizard extends HTMLElement {
   private step = 0;
   private busy = false;
   private readonly chosenSettings = new Set<string>();
@@ -17,6 +17,9 @@ class SetupWizard extends HTMLElement {
   private rayWindow!: HTMLElement;
   private launchLabel!: HTMLElement;
   private returnTarget?: HTMLElement;
+  private invitationClosing = false;
+  private opener?: HTMLElement;
+  private openedFromSettings = false;
   private morph!: DialogMorph;
   private animation?: gsap.core.Timeline;
   private transition?: 'opening' | 'closing';
@@ -25,9 +28,9 @@ class SetupWizard extends HTMLElement {
 
   connectedCallback() {
     try {
-      if (localStorage.getItem(completeKey) === 'true') return;
+      if (localStorage.getItem(completeKey) === 'true') this.dataset.dismissed = '';
     } catch { /* Setup also works without storage. */ }
-    if (document.documentElement.hasAttribute('data-home-intro')) this.dataset.welcome = 'true';
+    if (!this.hasAttribute('data-dismissed') && document.documentElement.hasAttribute('data-home-intro')) this.dataset.welcome = 'true';
     this.dialog = this.querySelector<HTMLDialogElement>('dialog')!;
     this.surface = this.dialog.querySelector<HTMLElement>('.setup-dialog-surface')!;
     this.sunlight = this.dialog.querySelector<HTMLElement>('.dialog-morph-effects')!;
@@ -35,8 +38,6 @@ class SetupWizard extends HTMLElement {
     this.rayWindow = this.dialog.querySelector<HTMLElement>('.dialog-morph-ray-window')!;
     this.launchLabel = this.dialog.querySelector<HTMLElement>('.dialog-morph-label')!;
     this.morph = new DialogMorph({dialog: this.dialog, surface: this.surface, label: this.launchLabel, rays: this.rays, rayWindow: this.rayWindow});
-    const preferences = this.preferences();
-    if (preferences.os !== 'auto') applyPreferences({...preferences, os: 'auto'});
     this.renderShells();
     this.sync();
     this.showStep(0, false);
@@ -81,9 +82,9 @@ class SetupWizard extends HTMLElement {
     this.unlockPage();
     if (this.step === 3) this.dismiss();
     if (this.isConnected) {
-      const trigger = this.step === 3
+      const trigger = this.openedFromSettings || this.step === 3
         ? document.querySelector<HTMLElement>('.settings-trigger')
-        : this.querySelector<HTMLElement>('[data-setup-open]');
+        : this.opener;
       trigger?.focus({preventScroll: true});
     }
   };
@@ -103,7 +104,8 @@ class SetupWizard extends HTMLElement {
   private readonly handleClick = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('[data-setup-dismiss]')) { this.dismiss(); return; }
-    if (event.target.closest('[data-setup-open]')) { this.open(); return; }
+    const launch = event.target.closest<HTMLElement>('[data-setup-open]');
+    if (launch) { this.openedFromSettings = false; this.open(launch); return; }
     if (event.target.closest('[data-setup-close], [data-setup-finish]')) { this.close(); return; }
     if (event.target === this.dialog) {
       const rect = this.surface.getBoundingClientRect();
@@ -122,14 +124,24 @@ class SetupWizard extends HTMLElement {
     else if (event.target.closest('[data-setup-next]')) this.showStep(this.step + 1);
   };
 
-  private open() {
+  openFromSettings(button: HTMLElement) {
+    this.openedFromSettings = true;
+    this.chosenSettings.clear();
+    for (const setting of ['dialect', 'style', 'shell']) this.chosenSettings.add(setting);
+    this.renderShells();
+    this.sync();
+    this.showStep(0, false);
+    this.open(button);
+  }
+
+  private open(button: HTMLElement) {
     if (this.dialog.open) return;
     this.animation?.kill();
     this.animation = undefined;
     this.resetPresentation();
     this.busy = false;
     this.showStep(this.step, false);
-    const button = this.querySelector<HTMLElement>('[data-setup-open]')!;
+    this.opener = button;
     const trigger = button.getBoundingClientRect();
     const root = document.documentElement;
     root.style.setProperty('--dialog-scrollbar-gap', `${Math.max(0, innerWidth - root.clientWidth)}px`);
@@ -141,6 +153,10 @@ class SetupWizard extends HTMLElement {
     }
     this.dialog.showModal();
     this.focusHeading();
+    if (this.openedFromSettings) {
+      this.returnTarget = button;
+      button.dataset.setupReturnTarget = '';
+    }
     if (this.reduced()) return;
     const reveal = this.morph.prepare(button, trigger);
     gsap.set(this.surface, {opacity: 1, transformOrigin: '0 0', ...reveal.launch});
@@ -153,7 +169,7 @@ class SetupWizard extends HTMLElement {
       onComplete: () => {
         this.animation = undefined;
         this.transition = undefined;
-        this.resetPresentation();
+        this.resetPresentation(this.openedFromSettings);
         this.setBusy(false);
         this.focusHeading();
       },
@@ -165,6 +181,11 @@ class SetupWizard extends HTMLElement {
 
   private close() {
     if (!this.dialog.open || this.transition === 'closing') return;
+    if (this.transition !== 'opening' && this.animation?.isActive()) {
+      this.animation.progress(1);
+    }
+    gsap.killTweensOf(this.dialog.querySelector('.setup-success'));
+    gsap.set(this.dialog.querySelector('.setup-success'), {clearProps: 'transform'});
     // The light belongs to the opening reveal. Keep only the button label
     // from that layer while the dialog folds back into its destination.
     this.rayWindow.hidden = true;
@@ -187,7 +208,7 @@ class SetupWizard extends HTMLElement {
     if (this.reduced()) { this.finishClose(); return; }
 
     // On completion, the invitation disappears and preferences live in Settings.
-    const button = this.step === 3
+    const button = this.step === 3 || this.openedFromSettings
       ? document.querySelector<HTMLElement>('.settings-trigger')
       : this.querySelector<HTMLElement>('[data-setup-open]');
     const trigger = button?.getBoundingClientRect();
@@ -209,21 +230,30 @@ class SetupWizard extends HTMLElement {
     this.animation = gsap.timeline({onComplete: () => this.finishClose()});
     this.morph.closing(this.animation, reveal,
       [...this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer')]);
+    if (this.step === 3 && !this.hasAttribute('data-dismissed')) {
+      const invitation = this.querySelector<HTMLElement>('.setup-wizard-inner')!;
+      this.invitationClosing = true;
+      gsap.set(this, {height: this.getBoundingClientRect().height});
+      this.animation.to(invitation, {opacity: 0, y: -4, duration: .18, ease: 'power2.in'}, 0)
+        .to(this, {height: 0, duration: .4, ease: 'power2.inOut'}, .12);
+    }
   }
 
   private finishClose() {
     this.animation = undefined;
     this.transition = undefined;
+    if (this.step === 3) this.dismiss();
     this.dialog.close();
     this.resetPresentation();
     this.setBusy(false);
     this.unlockPage();
-    if (this.step === 3) this.hidden = true;
   }
 
-  private resetPresentation() {
-    if (this.returnTarget) delete this.returnTarget.dataset.setupReturnTarget;
-    this.returnTarget = undefined;
+  private resetPresentation(keepReturnTarget = false) {
+    if (!keepReturnTarget) {
+      if (this.returnTarget) delete this.returnTarget.dataset.setupReturnTarget;
+      this.returnTarget = undefined;
+    }
     this.sunlight.hidden = true;
     this.rayWindow.hidden = false;
     gsap.killTweensOf(this.dialog.querySelector('.setup-success'));
@@ -237,6 +267,11 @@ class SetupWizard extends HTMLElement {
     // The completed step keeps its footer hidden independently of the reveal.
     gsap.set(this.dialog.querySelector('.setup-dialog-footer'), {clearProps: 'opacity,transform'});
     this.dialog.style.removeProperty('--dialog-backdrop-progress');
+    if (this.invitationClosing) {
+      gsap.set(this, {clearProps: 'height'});
+      gsap.set(this.querySelector('.setup-wizard-inner'), {clearProps: 'opacity,transform'});
+      this.invitationClosing = false;
+    }
   }
 
   private showStep(next: number, animate = true) {
@@ -322,8 +357,7 @@ class SetupWizard extends HTMLElement {
 
   private dismiss() {
     try { localStorage.setItem(completeKey, 'true'); } catch { /* Dismiss for this page view. */ }
-    this.hidden = true;
-    if (this.step === 3 && !this.reduced()) gsap.fromTo('.settings-trigger', {boxShadow: '0 0 0 0px var(--accent)'}, {boxShadow: '0 0 0 14px transparent', duration: 1.1, clearProps: 'boxShadow'});
+    this.dataset.dismissed = '';
   }
 }
 

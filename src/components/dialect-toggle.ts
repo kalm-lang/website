@@ -29,7 +29,9 @@ export class CodePreferences {
       choices('style', 'Blocks', [['indentation', 'Indentation'], ['braces', 'Braces']]) +
       '<details class="preference-environment"><summary class="theme-option">Environment' + icon('chevron-down') + '</summary><div class="environment-fields">' +
       choices('os', 'Operating system', [['auto', 'Automatic'], ['windows', 'Windows'], ['macos', 'macOS'], ['linux', 'Linux']]) +
-      '<div class="shell-preferences"></div></div></details></div>');
+      '<div class="shell-preferences"></div></div></details>' +
+      '<div class="preference-setup"><button class="theme-option" type="button" data-run-setup aria-haspopup="dialog" aria-controls="setup-dialog">' +
+      icon('settings') + '<span>Run setup again</span>' + icon('arrow-right') + '</button></div></div>');
     for (const setting of ['dialect', 'style', 'environment']) {
       if (capabilities[setting] === false) {
         this.panel.querySelector<HTMLElement>(setting === 'environment' ? '.preference-environment' : `[data-setting="${setting}"]`)!.hidden = true;
@@ -64,6 +66,7 @@ export class CodePreferences {
     this.sync();
     window.addEventListener('storage', this.storage);
     window.addEventListener('pageshow', this.restore);
+    window.addEventListener('kalm-dialect-change', this.sync);
   }
 
   destroy() {
@@ -71,6 +74,7 @@ export class CodePreferences {
     this.panel.removeEventListener('click', this.choose);
     window.removeEventListener('storage', this.storage);
     window.removeEventListener('pageshow', this.restore);
+    window.removeEventListener('kalm-dialect-change', this.sync);
   }
 
   private readonly sync = () => {

@@ -9,8 +9,8 @@ function choice(setting, value, title, description, example) {
   </button>`;
 }
 
-export function setupWizard() {
-  return `<kalm-setup-wizard class="setup-wizard" aria-label="Personalize your examples" hidden>
+export function setupWizard(showInvitation = true) {
+  return `<kalm-setup-wizard class="setup-wizard" aria-label="Personalize your examples"${showInvitation ? '' : ' data-dismissed'} hidden>
     <div class="setup-welcome" aria-hidden="true">
       <span class="setup-welcome-line" data-welcome-line="welcome">Hi there</span>
       <span class="setup-welcome-line" data-welcome-line="setup">Let’s set this up</span>

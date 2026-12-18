@@ -1,6 +1,6 @@
 .site-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line);
   background: var(--paper); }
-.site-header-inner { position: relative; display: flex; align-items: center; gap: 1.5rem;
+.site-header-inner { position: relative; display: flex; align-items: center; gap: .4rem;
   min-height: 5rem; width: 100%; max-width: 88rem; margin: auto;
   padding: .75rem var(--page-gutter); }
 body > main { flex: 1 0 auto; width: 100%; }
@@ -38,3 +38,5 @@ kalm-settings-menu { position: relative; display: block; flex: 0 0 44px; width: 
 .preference-environment summary .icon { margin-left: auto; transition: transform .14s cubic-bezier(.22,.75,.25,1); }
 .preference-environment[data-expanded='true'] summary .icon { transform: rotate(180deg); }
 .environment-fields { display: grid; gap: .45rem; padding-top: .35rem; }
+.preference-setup { border-top: 1px solid var(--line); padding-top: .35rem; }
+.preference-setup .theme-option .icon:last-child { margin-left: auto; }
