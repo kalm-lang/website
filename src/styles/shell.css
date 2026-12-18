@@ -39,4 +39,3 @@ kalm-settings-menu { position: relative; display: block; flex: 0 0 44px; width: 
 .preference-environment[data-expanded='true'] summary .icon { transform: rotate(180deg); }
 .environment-fields { display: grid; gap: .45rem; padding-top: .35rem; }
 .preference-setup { border-top: 1px solid var(--line); padding-top: .35rem; }
-.preference-setup .theme-option .icon:last-child { margin-left: auto; }

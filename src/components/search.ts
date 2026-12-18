@@ -63,6 +63,27 @@ export function enhanceSearch() {
   let timer = 0;
   let limit = 15;
   let results: ReturnType<typeof rank> = [];
+  const root = document.documentElement;
+  let resize: gsap.core.Tween | undefined;
+  let bodyFade: gsap.core.Tween | undefined;
+
+  const updateSize = (update: () => void) => {
+    if (!dialog.open || closing || reducedMotion.matches) { update(); return; }
+    const start = dialog.getBoundingClientRect().height;
+    resize?.kill();
+    delete dialog.dataset.resizing;
+    gsap.set(dialog, {clearProps: 'height'});
+    update();
+    const end = dialog.getBoundingClientRect().height;
+    if (Math.abs(end - start) < 1) return;
+    dialog.dataset.resizing = '';
+    resize = gsap.fromTo(dialog, {height: start}, {height: end, duration: .3,
+      ease: 'power2.inOut', onComplete: () => {
+        gsap.set(dialog, {clearProps: 'height'});
+        delete dialog.dataset.resizing;
+        resize = undefined;
+      }});
+  };
 
   const setStatus = (message: string) => {
     status.textContent = message;
@@ -72,20 +93,14 @@ export function enhanceSearch() {
   const syncPanel = (query: string) => {
     const hasQuery = Boolean(query.trim());
     dialog.toggleAttribute('data-has-query', hasQuery);
-    body.hidden = !hasQuery;
-    closeButton.setAttribute('aria-label', input.value ? 'Clear search' : 'Close search');
+    dialog.toggleAttribute('data-query-pending', hasQuery);
+    closeButton.setAttribute('aria-label', 'Close search');
   };
 
   const closeSearch = (restoreFocus = true) => {
+    if (closing) return;
     clearTimeout(timer);
     ++revision;
-    input.value = '';
-    syncPanel('');
-    setQueryInUrl('');
-    list.replaceChildren();
-    resultCount.textContent = '';
-    setStatus('');
-    more.hidden = true;
     backdrop?.kill();
     if (location.pathname === '/search/') {
       location.replace('/');
@@ -93,8 +108,26 @@ export function enhanceSearch() {
     }
     const finish = () => {
       if (dialog.open) dialog.close();
+      resize?.kill();
+      bodyFade?.kill();
+      body.inert = false;
+      delete dialog.dataset.resizing;
+      gsap.set(dialog, {clearProps: 'height,opacity,transform'});
+      gsap.set(body, {clearProps: 'opacity'});
+      body.hidden = true;
+      input.value = '';
+      syncPanel('');
+      setQueryInUrl('');
+      list.replaceChildren();
+      resultCount.textContent = '';
+      setStatus('');
+      more.hidden = true;
       closing = false;
       dialog.style.removeProperty('--search-backdrop-progress');
+      if (!document.querySelector('dialog[open]')) {
+        delete root.dataset.dialogOpen;
+        root.style.removeProperty('--dialog-scrollbar-gap');
+      }
       if (restoreFocus) {
         if (returnFocus?.closest('[inert]')) returnFocus = document.querySelector('.menu-button');
         returnFocus?.focus({ preventScroll: true });
@@ -104,7 +137,7 @@ export function enhanceSearch() {
     closing = dialog.open;
     if (!dialog.open || reducedMotion.matches) finish();
     else backdrop = gsap.to(dialog, {
-      '--search-backdrop-progress': 0, duration: .18, ease: 'power2.inOut', onComplete: finish,
+      '--search-backdrop-progress': 0, opacity: 0, y: 6, duration: .18, ease: 'power2.inOut', onComplete: finish,
     });
   };
 
@@ -115,11 +148,14 @@ export function enhanceSearch() {
       closing = false;
       returnFocus = launcher instanceof HTMLElement ? launcher : trigger;
       backdrop?.kill();
+      gsap.set(dialog, {clearProps: 'opacity,transform'});
+      root.style.setProperty('--dialog-scrollbar-gap', `${Math.max(0, innerWidth - root.clientWidth)}px`);
+      root.dataset.dialogOpen = '';
       gsap.set(dialog, { '--search-backdrop-progress': reducedMotion.matches ? 1 : 0 });
       if (!dialog.open) dialog.showModal();
       backdrop = gsap.to(dialog, { '--search-backdrop-progress': 1, duration: reducedMotion.matches ? 0 : .28, ease: 'power2.out' });
     }
-    input.focus();
+    input.focus({preventScroll: true});
   };
 
   const setQueryInUrl = (query: string) => {
@@ -175,14 +211,30 @@ export function enhanceSearch() {
     const query = input.value.trim();
     limit = 15;
     if (!query) {
-      results = [];
-      show();
-      resultCount.textContent = '';
-      setStatus('');
+      const clear = () => {
+        results = [];
+        show();
+        resultCount.textContent = '';
+        setStatus('');
+        body.hidden = true;
+        gsap.set(body, {clearProps: 'opacity'});
+      };
+      bodyFade?.kill();
+      if (!body.hidden && dialog.open && !reducedMotion.matches) {
+        body.inert = true;
+        bodyFade = gsap.to(body, {opacity: 0, duration: .12, ease: 'power2.in', onComplete: () => {
+          updateSize(clear);
+          body.inert = false;
+        }});
+      } else { updateSize(clear); body.inert = false; }
       return;
     }
-    resultCount.textContent = '';
-    setStatus('Searching…');
+    const loadingTimer = window.setTimeout(() => {
+      if (current === revision && !list.children.length) updateSize(() => {
+        body.hidden = false;
+        setStatus('Searching…');
+      });
+    }, 300);
     try {
       index ??= fetch('/search-index.json').then(response => {
         if (!response.ok) throw new Error('Search index unavailable');
@@ -195,16 +247,27 @@ export function enhanceSearch() {
       if (current !== revision) return;
       const selected = filters.querySelector<HTMLInputElement>('input:checked')?.value ?? 'all';
       results = rank(selected === 'all' ? entries : entries.filter(entry => entry.section === selected), query);
-      resultCount.textContent = `${results.length} ${results.length === 1 ? 'result' : 'results'}`;
-      setStatus(results.length ? '' : 'No results. Try a different term or a shorter query.');
-      show();
+      bodyFade?.kill();
+      body.inert = false;
+      gsap.set(body, {clearProps: 'opacity'});
+      updateSize(() => {
+        body.hidden = false;
+        resultCount.textContent = `${results.length} ${results.length === 1 ? 'result' : 'results'}`;
+        setStatus(results.length ? '' : 'No results. Try a different term or a shorter query.');
+        show();
+      });
     } catch {
       if (current === revision) {
-        results = [];
-        show();
-        resultCount.textContent = '';
-        setStatus('Search is unavailable. Submit your search to try again.');
+        updateSize(() => {
+          body.hidden = false;
+          results = [];
+          show();
+          resultCount.textContent = '';
+          setStatus('Search is unavailable. Submit your search to try again.');
+        });
       }
+    } finally {
+      clearTimeout(loadingTimer);
     }
   };
 
@@ -219,6 +282,11 @@ export function enhanceSearch() {
     ++revision;
     clearTimeout(timer);
     syncPanel(input.value);
+    if (!input.value.trim()) {
+      void run();
+      setQueryInUrl('');
+      return;
+    }
     timer = window.setTimeout(() => {
       setQueryInUrl(input.value);
       void run();
@@ -228,7 +296,7 @@ export function enhanceSearch() {
   more.addEventListener('click', () => {
     const start = limit;
     limit += 15;
-    show(start);
+    updateSize(() => show(start));
     list.children[start]?.querySelector('a')?.focus();
   });
   document.addEventListener('click', event => {
@@ -255,15 +323,7 @@ export function enhanceSearch() {
     openSearch(query);
     if (input.value.trim()) void run();
   });
-  closeButton.addEventListener('click', () => {
-    if (input.value) {
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus();
-    } else {
-      closeSearch();
-    }
-  });
+  closeButton.addEventListener('click', () => closeSearch());
   const handleEscape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -277,7 +337,9 @@ export function enhanceSearch() {
     closeSearch();
   });
   dialog.addEventListener('click', event => {
-    if (event.target === dialog) closeSearch();
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSearch();
   });
   window.addEventListener('popstate', restoreFromUrl);
   restoreFromUrl();

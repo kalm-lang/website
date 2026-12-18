@@ -31,7 +31,7 @@ export class CodePreferences {
       choices('os', 'Operating system', [['auto', 'Automatic'], ['windows', 'Windows'], ['macos', 'macOS'], ['linux', 'Linux']]) +
       '<div class="shell-preferences"></div></div></details>' +
       '<div class="preference-setup"><button class="theme-option" type="button" data-run-setup aria-haspopup="dialog" aria-controls="setup-dialog">' +
-      icon('settings') + '<span>Run setup again</span>' + icon('arrow-right') + '</button></div></div>');
+      '<span>Run setup again</span></button></div></div>');
     for (const setting of ['dialect', 'style', 'environment']) {
       if (capabilities[setting] === false) {
         this.panel.querySelector<HTMLElement>(setting === 'environment' ? '.preference-environment' : `[data-setting="${setting}"]`)!.hidden = true;

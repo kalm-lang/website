@@ -5,6 +5,10 @@ const plain = html => html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/<[^>]*>/g, ' ')
   .replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => entities[name])
+  .replace(/&#(x[\da-f]+|\d+);/gi, (match, value) => {
+    const code = value[0].toLowerCase() === 'x' ? parseInt(value.slice(1), 16) : parseInt(value, 10);
+    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : match;
+  })
   .replace(/\s+/g, ' ').trim();
 
 export function searchEntry(page, html) {
@@ -38,7 +42,7 @@ function searchDialogHeader() {
     <label class="sr-only" for="dialog-query">Search Kalm</label>
     <div class="search-input-wrap">
       ${icon('search')}
-      <input id="dialog-query" name="q" type="search" placeholder="Search docs, examples, and lessons" autocomplete="off">
+      <input id="dialog-query" name="q" type="search" placeholder="Search Kalm" autocomplete="off">
     </div>
     <button type="button" class="search-close" aria-label="Close search">${icon('x')}</button>
     <button class="sr-only" type="submit">Search</button>
@@ -49,7 +53,7 @@ function searchDialogHeader() {
 export function searchDialog() {
   return `<dialog class="search-dialog" aria-label="Search Kalm">
     ${searchDialogHeader()}
-    <div class="search-dialog-body">
+    <div class="search-dialog-body" hidden>
       <div class="search-toolbar">
         <fieldset class="search-filters">
           <legend class="sr-only">Search in</legend>
