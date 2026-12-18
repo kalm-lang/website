@@ -40,7 +40,7 @@ function addScrollArrival(timeline: gsap.core.Timeline, setupWizard: HTMLElement
 }
 
 function animateHomeArrival(fromTop = false) {
-  const setupWizard = document.querySelector<HTMLElement>('.setup-wizard:not([hidden])');
+  const setupWizard = document.querySelector<HTMLElement>('.setup-wizard:not([hidden]):not([data-dismissed])');
   const welcome = setupWizard?.dataset.welcome === 'true';
   homeArrival = gsap.timeline({
     defaults: { ease: 'power3.out' },
@@ -91,7 +91,7 @@ function animateHomeArrival(fromTop = false) {
     homeArrival.fromTo(setupWizard,
       { autoAlpha: 0, y: -12 },
       { autoAlpha: 1, y: 0, duration: 0.58 },
-      '-=0.45',
+      0.1,
     );
     if (welcome) {
       homeArrival
@@ -100,7 +100,7 @@ function animateHomeArrival(fromTop = false) {
           { autoAlpha: 1, y: 0, filter: 'blur(0px)', scale: 1, duration: 0.7, ease: 'power3.out' },
           '<+=0.06',
         )
-        .to({}, { duration: 1.8 })
+        .to({}, { duration: 1.0 })
         .to(setupWizard.querySelector('[data-welcome-line="welcome"]'),
           { autoAlpha: 0, y: -12, filter: 'blur(4px)', duration: 0.48, ease: 'power2.inOut' },
         )
@@ -109,7 +109,7 @@ function animateHomeArrival(fromTop = false) {
           { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.68, ease: 'power2.out' },
           '-=0.18',
         )
-        .to({}, { duration: 3.4 })
+        .to({}, { duration: 1.6 })
         .to(setupWizard.querySelector('[data-welcome-line="setup"]'),
           { autoAlpha: 0, y: -10, filter: 'blur(3px)', duration: 0.58, ease: 'power2.inOut' },
         )
@@ -123,7 +123,7 @@ function animateHomeArrival(fromTop = false) {
         });
     }
   }
-  homeArrival.timeScale(1.4);
+  homeArrival.timeScale(3.2);
 }
 
 export function enhanceHomeNavigation() {
@@ -134,9 +134,9 @@ export function enhanceHomeNavigation() {
     event: CustomEvent<{ event: MouseEvent; url: string }>,
   ) => {
     const url = new URL(event.detail.url);
-    const rootNavigation = url.origin === location.origin && url.pathname === '/';
-    if (location.pathname === '/' && url.origin === location.origin && !rootNavigation) clearHomeArrival();
-    if ((native && url.origin === location.origin && !rootNavigation && location.pathname !== '/') || reduced()) return;
+    if (url.origin !== location.origin) return;
+    if (location.pathname === '/' && url.origin === location.origin && url.pathname !== '/') clearHomeArrival();
+    if ((native && url.origin === location.origin) || reduced()) return;
     event.detail.event.preventDefault();
     if (leaving) return;
     leaving = true;
@@ -194,8 +194,9 @@ export function enhanceHomeNavigation() {
   window.addEventListener('pageshow', (event) => {
     leaving = false;
     if (!event.persisted) return;
-    gsap.killTweensOf('#main');
-    gsap.set('#main', { clearProps: 'opacity,transform' });
+    const pageElements = '#main, .setup-wizard, dialog .card-turn-back';
+    gsap.killTweensOf(pageElements);
+    gsap.set(pageElements, { clearProps: 'opacity,transform' });
     gsap.killTweensOf('.document-scrollbar');
     gsap.set('.document-scrollbar', { clearProps: 'opacity' });
   });

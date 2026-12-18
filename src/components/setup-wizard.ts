@@ -1,11 +1,12 @@
 import {applyPreferences} from '../../shared/preferences.mjs';
 import {icon} from '../../shared/icons.mjs';
 import {gsap} from 'gsap';
+import {DialogMorph} from './dialog-morph';
 
 const completeKey = 'kalm-setup-complete';
 
 /** A persistent invitation, followed by a focused preference walkthrough. */
-class SetupWizard extends HTMLElement {
+export class SetupWizard extends HTMLElement {
   private step = 0;
   private busy = false;
   private readonly chosenSettings = new Set<string>();
@@ -15,6 +16,11 @@ class SetupWizard extends HTMLElement {
   private rays!: SVGSVGElement;
   private rayWindow!: HTMLElement;
   private launchLabel!: HTMLElement;
+  private returnTarget?: HTMLElement;
+  private invitationClosing = false;
+  private opener?: HTMLElement;
+  private openedFromSettings = false;
+  private morph!: DialogMorph;
   private animation?: gsap.core.Timeline;
   private transition?: 'opening' | 'closing';
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,21 +28,21 @@ class SetupWizard extends HTMLElement {
 
   connectedCallback() {
     try {
-      if (localStorage.getItem(completeKey) === 'true') return;
+      if (localStorage.getItem(completeKey) === 'true') this.dataset.dismissed = '';
     } catch { /* Setup also works without storage. */ }
-    if (location.pathname === '/' && !this.reduced()) this.dataset.welcome = 'true';
+    if (!this.hasAttribute('data-dismissed') && document.documentElement.hasAttribute('data-home-intro')) this.dataset.welcome = 'true';
     this.dialog = this.querySelector<HTMLDialogElement>('dialog')!;
     this.surface = this.dialog.querySelector<HTMLElement>('.setup-dialog-surface')!;
-    this.sunlight = this.dialog.querySelector<HTMLElement>('.setup-sunlight')!;
-    this.rays = this.dialog.querySelector<SVGSVGElement>('.setup-sunlight-rays')!;
-    this.rayWindow = this.dialog.querySelector<HTMLElement>('.setup-ray-window')!;
-    this.launchLabel = this.dialog.querySelector<HTMLElement>('.setup-launch-label')!;
-    const preferences = this.preferences();
-    if (preferences.os !== 'auto') applyPreferences({...preferences, os: 'auto'});
+    this.sunlight = this.dialog.querySelector<HTMLElement>('.dialog-morph-effects')!;
+    this.rays = this.dialog.querySelector<SVGSVGElement>('.dialog-morph-rays')!;
+    this.rayWindow = this.dialog.querySelector<HTMLElement>('.dialog-morph-ray-window')!;
+    this.launchLabel = this.dialog.querySelector<HTMLElement>('.dialog-morph-label')!;
+    this.morph = new DialogMorph({dialog: this.dialog, surface: this.surface, label: this.launchLabel, rays: this.rays, rayWindow: this.rayWindow});
     this.renderShells();
     this.sync();
     this.showStep(0, false);
     this.hidden = false;
+    delete document.documentElement.dataset.setupPending;
     this.addEventListener('click', this.handleClick);
     this.dialog.addEventListener('cancel', this.handleCancel);
     this.dialog.addEventListener('close', this.handleClosed);
@@ -76,9 +82,9 @@ class SetupWizard extends HTMLElement {
     this.unlockPage();
     if (this.step === 3) this.dismiss();
     if (this.isConnected) {
-      const trigger = this.step === 3
+      const trigger = this.openedFromSettings || this.step === 3
         ? document.querySelector<HTMLElement>('.settings-trigger')
-        : this.querySelector<HTMLElement>('[data-setup-open]');
+        : this.opener;
       trigger?.focus({preventScroll: true});
     }
   };
@@ -86,7 +92,7 @@ class SetupWizard extends HTMLElement {
   private readonly settleAnimation = () => {
     const animation = this.animation;
     if (!this.dialog?.open || !animation) return;
-    animation.progress(1);
+    animation.progress(animation.reversed() ? 0 : 1);
     animation.kill();
     if (this.animation === animation) this.animation = undefined;
   };
@@ -98,7 +104,8 @@ class SetupWizard extends HTMLElement {
   private readonly handleClick = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('[data-setup-dismiss]')) { this.dismiss(); return; }
-    if (event.target.closest('[data-setup-open]')) { this.open(); return; }
+    const launch = event.target.closest<HTMLElement>('[data-setup-open]');
+    if (launch) { this.openedFromSettings = false; this.open(launch); return; }
     if (event.target.closest('[data-setup-close], [data-setup-finish]')) { this.close(); return; }
     if (event.target === this.dialog) {
       const rect = this.surface.getBoundingClientRect();
@@ -117,156 +124,154 @@ class SetupWizard extends HTMLElement {
     else if (event.target.closest('[data-setup-next]')) this.showStep(this.step + 1);
   };
 
-  private open() {
+  openFromSettings(button: HTMLElement) {
+    this.openedFromSettings = true;
+    this.chosenSettings.clear();
+    for (const setting of ['dialect', 'style', 'shell']) this.chosenSettings.add(setting);
+    this.renderShells();
+    this.sync();
+    this.showStep(0, false);
+    this.open(button);
+  }
+
+  private open(button: HTMLElement) {
     if (this.dialog.open) return;
     this.animation?.kill();
     this.animation = undefined;
     this.resetPresentation();
     this.busy = false;
     this.showStep(this.step, false);
-    const button = this.querySelector<HTMLElement>('[data-setup-open]')!;
+    this.opener = button;
     const trigger = button.getBoundingClientRect();
     const root = document.documentElement;
     root.style.setProperty('--dialog-scrollbar-gap', `${Math.max(0, innerWidth - root.clientWidth)}px`);
     root.dataset.dialogOpen = '';
     if (!this.reduced()) {
       // Set initial styles before showModal to avoid a fully painted first frame.
-      gsap.set(this.dialog, {'--setup-backdrop-alpha': 0, '--setup-backdrop-blur': '0px'});
+      gsap.set(this.dialog, {'--dialog-backdrop-progress': 0});
       gsap.set(this.surface, {opacity: 0});
     }
     this.dialog.showModal();
     this.focusHeading();
+    if (this.openedFromSettings) {
+      this.returnTarget = button;
+      button.dataset.setupReturnTarget = '';
+    }
     if (this.reduced()) return;
-    const reveal = this.prepareReveal(button, trigger);
+    const reveal = this.morph.prepare(button, trigger);
+    gsap.set(this.surface, {opacity: 1, transformOrigin: '0 0', ...reveal.launch});
+    reveal.mask(0);
     this.sunlight.hidden = false;
     this.transition = 'opening';
     this.setBusy(true);
-    const travel = {duration: .6, ease: 'power3.inOut'};
-    const travelStart = .06;
-    const lightSweep = {progress: 0};
-    this.animation = gsap.timeline({onComplete: () => {
-      this.animation = undefined;
-      this.transition = undefined;
-      this.resetPresentation();
-      this.setBusy(false);
-      this.focusHeading();
-    }});
-    this.animation
-      .fromTo(this.rays, {opacity: 0}, {opacity: .14, duration: .24, ease: 'sine.inOut'}, 0)
-      .to(this.rays, {opacity: 0, duration: .54, ease: 'power2.inOut'}, .26)
-      .to(this.dialog, {'--setup-backdrop-alpha': .58, '--setup-backdrop-blur': '6px', duration: .55, ease: 'power2.out'}, .1)
-      .to(this.launchLabel, {opacity: 0, duration: .1, ease: 'power2.in'}, travelStart)
-      .to(this.surface, {
-        x: 0, y: 0, scaleX: 1, scaleY: 1,
-        borderTopLeftRadius: '18px 18px', borderTopRightRadius: '18px 18px',
-        borderBottomLeftRadius: '18px 18px', borderBottomRightRadius: '18px 18px',
-        ...travel,
-      }, travelStart)
-      // Keep the pattern still; only its visible front follows the card.
-      .to(lightSweep, {progress: 1, ...travel, onUpdate: () => reveal.mask(lightSweep.progress)}, travelStart)
-      .to(this.surface, {backgroundColor: reveal.background, borderColor: reveal.border, duration: .4, ease: 'power2.inOut'}, .12)
-      .fromTo(this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer'),
-        {opacity: 0, y: 6}, {opacity: 1, y: 0, duration: .33, stagger: .02, ease: 'power2.out'}, .4)
-      .fromTo(this.dialog.querySelectorAll('[data-setup-step]:not([hidden]) .setup-choice'),
-        {opacity: 0, y: 6}, {opacity: 1, y: 0, duration: .33, stagger: .02, ease: 'power2.out'}, .45)
-      .to(this.surface, {'--setup-edge-light': .6, duration: .22, ease: 'power2.out'}, .3)
-      .to(this.surface, {'--setup-edge-light': 0, duration: .33, ease: 'power2.inOut'}, .52);
+    this.animation = gsap.timeline({
+      onReverseComplete: () => this.finishClose(),
+      onComplete: () => {
+        this.animation = undefined;
+        this.transition = undefined;
+        this.resetPresentation(this.openedFromSettings);
+        this.setBusy(false);
+        this.focusHeading();
+      },
+    });
+    this.morph.opening(this.animation, reveal,
+      [...this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer')],
+      [...this.dialog.querySelectorAll('[data-setup-step]:not([hidden]) .setup-choice')]);
   }
 
   private close() {
     if (!this.dialog.open || this.transition === 'closing') return;
+    if (this.transition !== 'opening' && this.animation?.isActive()) {
+      this.animation.progress(1);
+    }
+    gsap.killTweensOf(this.dialog.querySelector('.setup-success'));
+    gsap.set(this.dialog.querySelector('.setup-success'), {clearProps: 'transform'});
+    // The light belongs to the opening reveal. Keep only the button label
+    // from that layer while the dialog folds back into its destination.
+    this.rayWindow.hidden = true;
+    // If the user closes during the reveal, turn it around from its
+    // current position without jumping to the expanded dialog.
+    if (this.transition === 'opening' && this.animation && !this.reduced()) {
+      this.transition = 'closing';
+      if (this.animation.progress() === 0) {
+        this.animation.kill();
+        this.finishClose();
+        return;
+      }
+      this.animation.timeScale(1.25).reverse();
+      return;
+    }
     this.animation?.kill();
     this.animation = undefined;
     this.transition = 'closing';
-    this.sunlight.hidden = true;
     this.setBusy(true);
-    const finish = () => {
-      this.animation = undefined;
-      this.transition = undefined;
-      this.dialog.close();
-      this.resetPresentation();
-      this.setBusy(false);
-      this.unlockPage();
-    };
-    if (this.reduced()) { finish(); return; }
-    this.animation = gsap.timeline({onComplete: finish})
-      .to(this.surface, {opacity: 0, scale: .985, y: 4, duration: .22, ease: 'power2.inOut'}, 0)
-      .to(this.dialog, {'--setup-backdrop-alpha': 0, '--setup-backdrop-blur': '0px', duration: .22, ease: 'power2.inOut'}, 0);
+    if (this.reduced()) { this.finishClose(); return; }
+
+    // On completion, the invitation disappears and preferences live in Settings.
+    const button = this.step === 3 || this.openedFromSettings
+      ? document.querySelector<HTMLElement>('.settings-trigger')
+      : this.querySelector<HTMLElement>('[data-setup-open]');
+    const trigger = button?.getBoundingClientRect();
+    if (!button || !trigger?.width || !trigger.height ||
+        trigger.bottom <= 0 || trigger.top >= innerHeight) {
+      this.animation = gsap.timeline({onComplete: () => this.finishClose()})
+        .to(this.surface, {opacity: 0, scale: .985, y: 4, duration: .22, ease: 'power2.inOut'}, 0)
+        .to(this.dialog, {'--dialog-backdrop-progress': 0, duration: .22, ease: 'power2.inOut'}, 0);
+      return;
+    }
+
+    const reveal = this.morph.prepare(button, trigger);
+    this.returnTarget = button;
+    button.dataset.setupReturnTarget = '';
+    this.sunlight.hidden = false;
+    gsap.set(this.surface, {transformOrigin: '0 0'});
+    gsap.set(this.launchLabel, {opacity: 0});
+
+    this.animation = gsap.timeline({onComplete: () => this.finishClose()});
+    this.morph.closing(this.animation, reveal,
+      [...this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, .setup-dialog-footer')]);
+    if (this.step === 3 && !this.hasAttribute('data-dismissed')) {
+      const invitation = this.querySelector<HTMLElement>('.setup-wizard-inner')!;
+      this.invitationClosing = true;
+      gsap.set(this, {height: this.getBoundingClientRect().height});
+      this.animation.to(invitation, {opacity: 0, y: -4, duration: .18, ease: 'power2.in'}, 0)
+        .to(this, {height: 0, duration: .4, ease: 'power2.inOut'}, .12);
+    }
   }
 
-  private prepareReveal(button: HTMLElement, trigger: DOMRect) {
-    const viewport = this.dialog.getBoundingClientRect();
-    const card = this.surface.getBoundingClientRect();
-    const origin = {x: trigger.left + trigger.width / 2, y: trigger.top + trigger.height / 2};
-    const center = {x: card.left + card.width / 2, y: card.top + card.height / 2};
-    const radius = Math.hypot(
-      Math.max(Math.abs(origin.x - viewport.left), Math.abs(viewport.right - origin.x)),
-      Math.max(Math.abs(origin.y - viewport.top), Math.abs(viewport.bottom - origin.y)),
-    );
-    const angle = Math.atan2(center.y - origin.y, center.x - origin.x) * 180 / Math.PI;
-    const buttonStyle = getComputedStyle(button);
-    const cardStyle = getComputedStyle(this.surface);
-    const background = cardStyle.backgroundColor;
-    const border = cardStyle.borderTopColor;
-    const scaleX = trigger.width / card.width;
-    const scaleY = trigger.height / card.height;
-    const corner = parseFloat(buttonStyle.borderTopLeftRadius);
-    this.launchLabel.replaceChildren(...Array.from(button.childNodes, node => node.cloneNode(true)));
-    gsap.set(this.launchLabel, {
-      left: trigger.left - viewport.left, top: trigger.top - viewport.top, width: trigger.width, height: trigger.height,
-      font: buttonStyle.font, gap: buttonStyle.gap, padding: buttonStyle.padding, opacity: 1,
-    });
-    const launchCorner = `${corner / scaleX}px ${corner / scaleY}px`;
-    gsap.set(this.surface, {
-      opacity: 1, x: trigger.left - card.left, y: trigger.top - card.top, scaleX, scaleY, transformOrigin: '0 0',
-      borderTopLeftRadius: launchCorner, borderTopRightRadius: launchCorner,
-      borderBottomLeftRadius: launchCorner, borderBottomRightRadius: launchCorner,
-      backgroundColor: buttonStyle.backgroundColor, borderColor: buttonStyle.borderTopColor,
-    });
-    gsap.set(this.rays, {
-      left: origin.x - viewport.left - radius, top: origin.y - viewport.top - radius,
-      width: radius * 2, height: radius * 2, rotation: angle, scale: 1, x: 0, y: 0, opacity: 0,
-    });
-    const dx = center.x - origin.x;
-    const dy = center.y - origin.y;
-    const distance = Math.hypot(dx, dy);
-    const direction = distance > .01 ? {x: dx / distance, y: dy / distance} : {x: 0, y: 1};
-    const mask = (progress: number) => {
-      const front = {
-        x: origin.x - viewport.left + dx * progress,
-        y: origin.y - viewport.top + dy * progress,
-      };
-      const width = trigger.width + (card.width - trigger.width) * progress;
-      const height = trigger.height + (card.height - trigger.height) * progress;
-      const leadingEdge = (Math.abs(direction.x) * width + Math.abs(direction.y) * height) / 2;
-      front.x += direction.x * leadingEdge;
-      front.y += direction.y * leadingEdge;
-      // Bow the shadow toward the middle of the fan so the outer rays stay longest.
-      // Its circle contains the light source and follows the card's leading edge.
-      const shadowRadius = (distance * progress + leadingEdge) * .65;
-      const shadowX = front.x - direction.x * shadowRadius;
-      const shadowY = front.y - direction.y * shadowRadius;
-      const feather = Math.max(24, Math.min(width, height) * .12);
-      this.rayWindow.style.maskImage = `radial-gradient(circle ${shadowRadius}px at ${shadowX}px ${shadowY}px, transparent ${Math.max(0, shadowRadius - feather)}px, #000 ${shadowRadius + feather}px)`;
-    };
-    mask(0);
-    return {background, border, mask};
+  private finishClose() {
+    this.animation = undefined;
+    this.transition = undefined;
+    if (this.step === 3) this.dismiss();
+    this.dialog.close();
+    this.resetPresentation();
+    this.setBusy(false);
+    this.unlockPage();
   }
 
-  private resetPresentation() {
+  private resetPresentation(keepReturnTarget = false) {
+    if (!keepReturnTarget) {
+      if (this.returnTarget) delete this.returnTarget.dataset.setupReturnTarget;
+      this.returnTarget = undefined;
+    }
     this.sunlight.hidden = true;
+    this.rayWindow.hidden = false;
     gsap.killTweensOf(this.dialog.querySelector('.setup-success'));
     gsap.set(this.rays, {clearProps: 'all'});
     this.rayWindow.style.removeProperty('mask-image');
     gsap.set(this.launchLabel, {clearProps: 'all'});
     this.launchLabel.replaceChildren();
-    gsap.set(this.surface, {clearProps: 'opacity,visibility,transform,transformOrigin,borderRadius,backgroundColor,borderColor,--setup-edge-light'});
+    gsap.set(this.surface, {clearProps: 'opacity,visibility,transform,transformOrigin,borderRadius,backgroundColor,borderColor,boxShadow,--dialog-edge-light'});
     gsap.set(this.dialog.querySelectorAll('.setup-dialog-header, .setup-dialog-progress, .setup-stage, [data-setup-step] h2, .setup-description, .setup-choice, .setup-success'),
       {clearProps: 'opacity,visibility,transform'});
     // The completed step keeps its footer hidden independently of the reveal.
     gsap.set(this.dialog.querySelector('.setup-dialog-footer'), {clearProps: 'opacity,transform'});
-    this.dialog.style.removeProperty('--setup-backdrop-alpha');
-    this.dialog.style.removeProperty('--setup-backdrop-blur');
+    this.dialog.style.removeProperty('--dialog-backdrop-progress');
+    if (this.invitationClosing) {
+      gsap.set(this, {clearProps: 'height'});
+      gsap.set(this.querySelector('.setup-wizard-inner'), {clearProps: 'opacity,transform'});
+      this.invitationClosing = false;
+    }
   }
 
   private showStep(next: number, animate = true) {
@@ -275,6 +280,7 @@ class SetupWizard extends HTMLElement {
     const stage = this.querySelector<HTMLElement>('.setup-stage')!;
     const apply = () => {
       this.step = step;
+      stage.scrollTop = 0;
       this.querySelectorAll<HTMLElement>('[data-setup-step]').forEach(panel => panel.hidden = Number(panel.dataset.setupStep) !== step);
       const panel = this.querySelector<HTMLElement>(`[data-setup-step="${step}"]`)!;
       this.dialog.setAttribute('aria-labelledby', panel.dataset.setupHeading!);
@@ -351,8 +357,7 @@ class SetupWizard extends HTMLElement {
 
   private dismiss() {
     try { localStorage.setItem(completeKey, 'true'); } catch { /* Dismiss for this page view. */ }
-    this.hidden = true;
-    if (this.step === 3 && !this.reduced()) gsap.fromTo('.settings-trigger', {boxShadow: '0 0 0 0px var(--accent)'}, {boxShadow: '0 0 0 14px transparent', duration: 1.1, clearProps: 'boxShadow'});
+    this.dataset.dismissed = '';
   }
 }
 

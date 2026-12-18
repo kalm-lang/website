@@ -3,6 +3,8 @@
   --paper: #f3e8d5; --surface: #fcf5e8; --ink: #30271f; --muted: #70604f;
   --line: #cbbb9f; --accent: #a33e25; --accent-ink: #fff8ec; --soft: #e9dcc4;
   --shadow: #53412a12; --grain: #80633f0c;
+  --radius-control: 8px; --radius-card: 12px;
+  --page-gutter: clamp(1rem, 4vw, 3.5rem);
   --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --body: 'Segoe UI', system-ui, sans-serif;
   --heading: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;

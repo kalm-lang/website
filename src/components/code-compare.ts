@@ -9,6 +9,18 @@ type Policy = {
   scriptUnavailable?: string;
   primary?: string;
 };
+const dialogResizes = new WeakMap<HTMLDialogElement, () => void>();
+
+// A critically damped spring settles without overshooting the layout bounds.
+function splitEase(progress: number) {
+  const settle = (time: number) => 1 - (1 + time) * Math.exp(-time);
+  return settle(progress * 6) / settle(6);
+}
+
+export function finishComparisonResize(dialog: HTMLDialogElement) {
+  dialogResizes.get(dialog)?.();
+}
+
 class CodeCompare extends HTMLElement {
   private java = false;
   private sideBySide = false;
@@ -22,8 +34,12 @@ class CodeCompare extends HTMLElement {
     this.sideBySide = false;
     this.sync(false);
   };
-  private readonly preferences = () => this.sync(true);
-  private readonly resize = () => this.sync(false);
+  private readonly preferences = () => this.sync(false);
+  private readonly resize = () => {
+    const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
+    if (dialog) finishComparisonResize(dialog);
+    this.sync(false);
+  };
   private desiredPanels() {
     const root = document.documentElement;
     return selectSources(
@@ -39,14 +55,18 @@ class CodeCompare extends HTMLElement {
       this.sideBySide,
     ).map((index: number) => this.panels[index]);
   }
-  private sync(animate: boolean) {
+  private sync(animate: boolean, toggle = false) {
     if (!this.ready) return;
     const stage = this.querySelector<HTMLElement>(':scope > .comparison-panes')!;
+    // Finish an interrupted transition before measuring the next layout.
+    this.timeline?.progress(1);
+    this.timeline?.kill();
     const beforeHeight = stage.getBoundingClientRect().height;
     const beforeWidth = this.getBoundingClientRect().width;
-    this.timeline?.kill();
+    gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
     const home = this.hasAttribute('data-home');
     const modal = !!this.closest('dialog');
+    const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
     const showcase = this.policy.presentation === 'showcase';
     const next = this.desiredPanels();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,9 +89,11 @@ class CodeCompare extends HTMLElement {
       const expand = this.sideBySide && !home && !modal;
       const width = expand ? Math.max(normalWidth, availableWidth) : normalWidth;
       this.style.width = expand ? width + 'px' : '';
-      const splitWidth = !home && !modal ? Math.max(normalWidth, availableWidth) : normalWidth;
-      const stacked =
-        modal || splitWidth < 57 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const splitWidth = modal
+        ? Math.min(1152, window.innerWidth - 32) - 64
+        : !home ? Math.max(normalWidth, availableWidth) : normalWidth;
+      const minimumWidth = modal ? 36 : 57;
+      const stacked = splitWidth < minimumWidth * parseFloat(getComputedStyle(document.documentElement).fontSize);
       this.dataset.stacked = String(stacked);
       const explanation = this.querySelector<HTMLElement>('.script-unavailable');
       if (explanation)
@@ -118,14 +140,97 @@ class CodeCompare extends HTMLElement {
       if (focused instanceof HTMLInputElement && focused.hasAttribute('data-greeting-name'))
         focused.focus({ preventScroll: true });
     };
-    if (!animate || reduced) {
+    if (toggle && !reduced && !dialog?.hasAttribute('data-transition')) {
+      if (dialog) finishComparisonResize(dialog);
+      const opening = this.sideBySide;
+      const frame = dialog ?? this;
+      const from = frame.getBoundingClientRect();
+      const previous = this.panels.filter(panel => !panel.hidden);
+      const single = opening ? previous : next;
+      const pair = opening ? next : previous;
+      const moving = pair.find(panel => !single.includes(panel));
+      const stacked = this.dataset.stacked === 'true';
+      const dimension = stacked ? 'height' : 'width';
+      const measurePane = () => moving?.getBoundingClientRect()[dimension] ?? 0;
+      const oldSize = measurePane();
+      const oldGap = getComputedStyle(stage).gap;
+      apply();
+      if (!moving || pair.length !== 2 || single.length !== 1) return;
+      const to = frame.getBoundingClientRect();
+      const targetWidth = frame.style.width;
+      const height = stage.getBoundingClientRect().height;
+      const size = opening ? measurePane() : oldSize;
+      const gap = opening ? getComputedStyle(stage).gap : oldGap;
+      // Keep the outgoing pane in the layout until the divider closes.
+      moving.hidden = false;
+      moving.inert = true;
+      moving.dataset.sliding = '';
+      stage.dataset.splitMotion = stacked ? 'vertical' : 'horizontal';
+      if (dialog) dialog.dataset.resizing = '';
+      gsap.set(frame, { width: from.width, ...(dialog && { height: from.height }) });
+      gsap.set(stage, { height: beforeHeight, gap: opening ? '0px' : gap });
+      gsap.set(moving, { flexBasis: opening ? '0px' : size + 'px' });
+      const cleanup = () => {
+        animation.kill();
+        frame.style.width = targetWidth;
+        if (dialog) {
+          dialog.style.height = '';
+          delete dialog.dataset.resizing;
+          dialogResizes.delete(dialog);
+        }
+        moving.hidden = !opening;
+        moving.inert = false;
+        delete moving.dataset.sliding;
+        delete stage.dataset.splitMotion;
+        gsap.set(stage, { clearProps: 'height,gap' });
+        gsap.set(moving, { clearProps: 'flexBasis' });
+        this.timeline = undefined;
+      };
+      // Keep the divider at the same fraction of its travel as the outer edges.
+      const animation = gsap.timeline({
+        defaults: { duration: 0.28, ease: splitEase, autoRound: false },
+        onComplete: cleanup,
+      });
+      this.timeline = animation;
+      if (dialog) dialogResizes.set(dialog, cleanup);
+      animation
+        .to(frame, { width: to.width, ...(dialog && { height: to.height }) }, 0)
+        .to(stage, { height, gap: opening ? gap : '0px' }, 0)
+        .to(moving, { flexBasis: opening ? size + 'px' : '0px' }, 0);
+      return;
+    }
+    const content = dialog?.querySelector<HTMLElement>('.card-turn-content');
+    if (animate && dialog?.open && content && !dialog.hasAttribute('data-transition')) {
+      const from = dialog.getBoundingClientRect();
+      finishComparisonResize(dialog);
+      apply();
+      const to = dialog.getBoundingClientRect();
+      if (reduced || (Math.abs(from.width - to.width) < 0.5 && Math.abs(from.height - to.height) < 0.5)) return;
+
+      // Explicit endpoints keep reflow inside the card from changing its trajectory.
+      dialog.dataset.resizing = '';
+      gsap.set(dialog, { width: from.width, height: from.height });
+      const cleanup = () => {
+        animation.kill();
+        gsap.set(dialog, { clearProps: 'width,height' });
+        gsap.set(stage, { clearProps: 'opacity,transform' });
+        delete dialog.dataset.resizing;
+        dialogResizes.delete(dialog);
+      };
+      const animation = gsap.timeline({ onComplete: cleanup })
+        .to(dialog, { width: to.width, height: to.height, duration: 0.28, ease: 'sine.inOut' }, 0)
+        .fromTo(stage, { y: 3 }, { y: 0, duration: 0.28, ease: 'back.out(1.15)' }, 0);
+      dialogResizes.set(dialog, cleanup);
+      return;
+    }
+    if (!animate || reduced || dialog?.hasAttribute('data-transition')) {
       gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
       apply();
       if (!this.sideBySide || modal) this.style.width = '';
       return;
     }
     this.timeline = gsap.timeline();
-    this.timeline.to(stage, { opacity: 0.2, y: -2, duration: 0.055, ease: 'power1.in' }).add(() => {
+    this.timeline.to(stage, { opacity: 0.25, y: -2, duration: 0.1, ease: 'power1.in' }).add(() => {
       gsap.set(stage, { clearProps: 'height,overflow' });
       apply();
       const height = stage.getBoundingClientRect().height;
@@ -145,7 +250,7 @@ class CodeCompare extends HTMLElement {
           height,
           opacity: 1,
           y: 0,
-          duration: 0.14,
+          duration: 0.24,
           ease: 'power2.out',
           onComplete: () => {
             gsap.set(stage, { clearProps: 'opacity,transform,height,overflow' });
@@ -189,7 +294,7 @@ class CodeCompare extends HTMLElement {
       });
       this.querySelector<HTMLButtonElement>('[data-comparison-layout]')!.onclick = () => {
         this.sideBySide = !this.sideBySide;
-        this.sync(true);
+        this.sync(true, true);
       };
     }
     this.ready = true;
@@ -199,7 +304,9 @@ class CodeCompare extends HTMLElement {
     window.addEventListener('pageshow', this.reset);
     window.addEventListener('resize', this.resize);
     this.observer = new ResizeObserver(() => {
-      if (!this.timeline?.isActive()) this.sync(false);
+      const dialog = this.closest<HTMLDialogElement>('.feature-dialog');
+      if (!this.querySelector('[data-split-motion]') && !this.timeline?.isActive() &&
+          !dialog?.hasAttribute('data-resizing')) this.sync(false);
     });
     this.observer.observe(this.parentElement!);
   }

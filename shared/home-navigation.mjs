@@ -1,5 +1,5 @@
 export function installHomeNavigation() {
-  let forceFallback = false;
+
   const accept = (event) => {
     const link =
       event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -38,9 +38,9 @@ export function installHomeNavigation() {
   document.addEventListener('click', (event) => {
     const target = accept(event);
     if (!target) return;
-    if (target.origin === location.origin && target.pathname === '/search/' &&
+    if (target.origin !== location.origin) return;
+    if (target.pathname === '/search/' &&
         document.querySelector('.search-dialog')?.open) return;
-    forceFallback = target.origin === location.origin && target.pathname === '/';
     if (target.origin === location.origin) {
       try {
         sessionStorage.setItem('kalm-home-arrival', target.pathname);
@@ -55,14 +55,40 @@ export function installHomeNavigation() {
       new CustomEvent('kalm-home-navigation', { detail: { event, url: target.href } }),
     );
   });
-  window.addEventListener('pageswap', (event) => {
-    if (
-      event.viewTransition &&
-      (forceFallback || matchMedia('(prefers-reduced-motion: reduce)').matches)
-    )
-      event.viewTransition.skipTransition();
-  });
-  window.addEventListener('pageshow', () => {
-    forceFallback = false;
+  // A home return or history traversal can arrive without a native transition.
+  let fallbackArrival;
+  const animateFallbackArrival = () => {
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.querySelector('#main');
+    if (!main?.animate) return;
+    fallbackArrival?.cancel();
+    fallbackArrival = main.animate(
+      [{opacity: 0, transform: 'translateY(5px)'}, {opacity: 1, transform: 'translateY(0)'}],
+      {duration: 240, easing: 'cubic-bezier(.22,.75,.25,1)'}
+    );
+  };
+  const returningHome = () => document.documentElement.hasAttribute('data-home-return');
+  const hasPageReveal = 'onpagereveal' in window;
+  if (hasPageReveal) {
+    window.addEventListener('pagereveal', (event) => {
+      const navigation = performance.getEntriesByType('navigation')[0];
+      const traversing = window.navigation?.activation?.navigationType === 'traverse' ||
+        navigation?.type === 'back_forward';
+      if (!returningHome() && !traversing) return;
+      if (event.viewTransition) {
+        event.viewTransition.ready.catch(animateFallbackArrival);
+      } else {
+        animateFallbackArrival();
+      }
+    });
+  } else {
+    window.addEventListener('pageshow', (event) => {
+      const navigation = performance.getEntriesByType('navigation')[0];
+      if (returningHome() || event.persisted || navigation?.type === 'back_forward') animateFallbackArrival();
+    });
+  }
+  window.addEventListener('pagehide', () => {
+    fallbackArrival?.cancel();
+    delete document.documentElement.dataset.homeReturn;
   });
 }

@@ -137,8 +137,12 @@ export class GreetingDemo extends HTMLElement {
 
   private scheduleNameChange(delay = 20_000) {
     clearTimeout(this.nameTimer);
-    if (this.touched || !this.input) return;
-    this.nameTimer = setTimeout(() => this.changeName(), delay);
+    if (this.touched || !this.input || (delay > 0 && reduceMotion())) return;
+    this.nameTimer = setTimeout(() => {
+      const { top, bottom } = this.getBoundingClientRect();
+      if (delay > 0 && (document.hidden || bottom <= 0 || top >= innerHeight)) this.scheduleNameChange();
+      else this.changeName();
+    }, delay);
   }
 
   private changeName() {

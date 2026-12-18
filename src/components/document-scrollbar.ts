@@ -14,8 +14,10 @@ export function enhanceDocumentScrollbar() {
   if (!thumb.parentElement) track.append(thumb);
   if (!track.parentElement) document.body.append(track);
   root.dataset.scrollbarReady = '';
+  delete root.dataset.scrollbarPending;
 
   let frame = 0;
+  let scrollFrame = 0;
   let dragging = false;
   let pointerId = 0;
   let dragOffset = 0;
@@ -76,10 +78,19 @@ export function enhanceDocumentScrollbar() {
       },
     });
   };
+  // Wheel and touch gestures inside independently scrolling panels belong
+  // to those panels, even when they have reached their own boundary.
+  const isDocumentGesture = (event: Event) => !event.composedPath().some(node => {
+    if (!(node instanceof HTMLElement) || node === document.body || node === root) return false;
+    const overflow = getComputedStyle(node).overflowY;
+    return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') &&
+      node.scrollHeight > node.clientHeight + 1;
+  });
   const pullAtEdge = (distance: number) => {
     const surface = document.scrollingElement;
-    if (!surface || reduced.matches || distance === 0) return;
+    if (!surface || track.hidden || !track.hasAttribute('data-visible') || reduced.matches || distance === 0) return;
     const range = Math.max(0, surface.scrollHeight - surface.clientHeight);
+    if (range <= 1) return;
     const atBottom = distance > 0 && surface.scrollTop >= range - 1;
     const atTop = distance < 0 && surface.scrollTop <= 1;
     if (!atBottom && !atTop) return;
@@ -186,9 +197,12 @@ export function enhanceDocumentScrollbar() {
     thumbHeight = Math.min(height * .65, Math.max(32, height * surface.clientHeight / surface.scrollHeight));
     travel = Math.max(0, height - thumbHeight);
     trackTop = track.getBoundingClientRect().top + track.clientTop + padding;
-    const compression = Math.max(-.045, Math.min(.34, elastic.amount / 160 * .34));
-    const position = scrollRange ? Math.min(1, Math.max(0, surface.scrollTop / scrollRange)) * travel : 0;
     thumb.style.height = `${thumbHeight}px`;
+    renderThumb(surface.scrollTop);
+  };
+  const renderThumb = (scrollTop: number) => {
+    const compression = Math.max(-.045, Math.min(.34, elastic.amount / 160 * .34));
+    const position = scrollRange ? Math.min(1, Math.max(0, scrollTop / scrollRange)) * travel : 0;
     thumb.style.transform = `translateY(${position}px) scaleX(${1 + compression * .55}) scaleY(${1 - compression})`;
     if (elasticEdge) {
       const horizontalRadius = thumb.offsetWidth / 2;
@@ -254,23 +268,27 @@ export function enhanceDocumentScrollbar() {
   track.addEventListener('lostpointercapture', endDrag);
   window.addEventListener('scroll', () => {
     const surface = document.scrollingElement;
-    if (surface) {
-      const range = Math.max(0, surface.scrollHeight - surface.clientHeight);
-      if ((elasticEdge === 'bottom' && surface.scrollTop < range - 1) ||
-          (elasticEdge === 'top' && surface.scrollTop > 1)) releaseEdgeOverscroll();
-    }
-    track.dataset.scrolling = '';
+    if (!surface || track.hidden) return;
+    if ((elasticEdge === 'bottom' && surface.scrollTop < scrollRange - 1) ||
+        (elasticEdge === 'top' && surface.scrollTop > 1)) releaseEdgeOverscroll();
+    if (!track.hasAttribute('data-scrolling')) track.dataset.scrolling = '';
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => { delete track.dataset.scrolling; }, 700);
-    schedule();
+    // Scroll changes the thumb position. Resize observers update the track geometry.
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      if (!track.hidden) renderThumb(surface.scrollTop);
+    });
   }, { passive: true });
-  window.addEventListener('wheel', event => pullAtEdge(event.deltaY), { passive: true });
+  window.addEventListener('wheel', event => {
+    if (!event.defaultPrevented && isDocumentGesture(event)) pullAtEdge(event.deltaY);
+  }, { passive: true });
   let touchY: number | undefined;
   window.addEventListener('touchstart', event => { touchY = event.touches[0]?.clientY; }, { passive: true });
   window.addEventListener('touchmove', event => {
     const y = event.touches[0]?.clientY;
     if (y === undefined || touchY === undefined) return;
-    pullAtEdge(touchY - y);
+    if (!event.defaultPrevented && isDocumentGesture(event)) pullAtEdge(touchY - y);
     touchY = y;
   }, { passive: true });
   window.addEventListener('touchend', () => { touchY = undefined; releaseEdgeOverscroll(); }, { passive: true });

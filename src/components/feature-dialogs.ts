@@ -1,5 +1,6 @@
 import {gsap} from 'gsap';
 import {Flip} from 'gsap/Flip';
+import {finishComparisonResize} from './code-compare';
 
 gsap.registerPlugin(Flip);
 
@@ -29,21 +30,16 @@ export function enhanceFeatureDialogs() {
     let timeline: gsap.core.Timeline | undefined;
     let closing = false;
     let opening = false;
-    let openWidth = 0;
-    let openHeight = 0;
 
     const lockContent = () => {
-      const bounds = back.getBoundingClientRect();
-      // The faces clip a fixed content layout during the turn, rather than
-      // repeatedly wrapping text as the outer card changes size.
-      gsap.set(content, { width: bounds.width - 2, height: bounds.height - 2 });
+      // Layout dimensions exclude the card's 3D rotation and perspective.
+      gsap.set(content, { width: content.offsetWidth, height: content.offsetHeight });
     };
     const finishOpen = () => {
       opening = false;
       delete dialog.dataset.transition;
-      // Keep the dialog at the exact size used as the Flip destination. Letting
-      // its contents recalculate immediately here caused a visible snap.
-      gsap.set(dialog, { clearProps: 'transform', width: openWidth, height: openHeight });
+      // Allow code comparisons to resize the open dialog naturally.
+      gsap.set(dialog, { clearProps: 'transform,width,height' });
       gsap.set(content, { clearProps: 'width,height' });
     };
     const finishClose = () => {
@@ -69,7 +65,7 @@ export function enhanceFeatureDialogs() {
     const close = () => {
       if (!dialog.open || closing) return;
       closing = true;
-      if (reduced.matches) { finishClose(); return; }
+      if (reduced.matches) { finishComparisonResize(dialog); finishClose(); return; }
       if (opening && timeline) {
         dialog.dataset.transition = 'closing';
         timeline.timeScale(openingDuration / closingDuration).reverse();
@@ -77,8 +73,8 @@ export function enhanceFeatureDialogs() {
       }
       timeline?.kill();
       const bounds = dialog.getBoundingClientRect();
+      finishComparisonResize(dialog);
       const targetBounds = card.getBoundingClientRect();
-      lockContent();
       // A modal dialog is centered by the browser while it is in the top
       // layer. Flip.fit can resolve that changing containing block to the
       // viewport origin, so pin its current rectangle and animate explicit
@@ -87,6 +83,7 @@ export function enhanceFeatureDialogs() {
         position: 'fixed', margin: 0, left: bounds.left, top: bounds.top, right: 'auto', bottom: 'auto',
         width: bounds.width, height: bounds.height,
       });
+      lockContent();
       dialog.dataset.transition = 'closing';
       timeline = gsap.timeline({ onComplete: finishClose });
       timeline.to(dialog, {
@@ -94,7 +91,7 @@ export function enhanceFeatureDialogs() {
         duration: closingDuration, ease: 'power2.inOut',
       }, 0)
         .to(surface, { rotationY: 0, rotationZ: 0, borderRadius: getComputedStyle(card).borderRadius, duration: closingDuration, ease: 'power2.inOut' }, 0)
-        .to(dialog, { '--backdrop-alpha': 0, '--backdrop-blur': '0px', duration: closingDuration, ease: 'power2.inOut' }, 0);
+        .to(dialog, { '--backdrop-progress': 0, duration: closingDuration, ease: 'power2.inOut' }, 0);
     };
     const open = (event: Event) => {
       event.preventDefault();
@@ -121,14 +118,12 @@ export function enhanceFeatureDialogs() {
       root.dataset.dialogOpen = '';
       trigger.dataset.cardOpen = '';
       card.dataset.cardOpen = '';
-      gsap.set(dialog, { '--backdrop-alpha': reduced.matches ? .62 : 0, '--backdrop-blur': reduced.matches ? '4px' : '0px' });
+      gsap.set(dialog, { '--backdrop-progress': reduced.matches ? 1 : 0 });
       dialog.showModal();
       dialog.querySelector<HTMLElement>('.feature-close')?.focus({ preventScroll: true });
       if (reduced.matches) { gsap.set(surface, { rotationY: 180 }); return; }
       const modalBounds = dialog.getBoundingClientRect();
-      openWidth = modalBounds.width;
-      openHeight = modalBounds.height;
-      gsap.set(dialog, { width: openWidth, height: openHeight });
+      gsap.set(dialog, { width: modalBounds.width, height: modalBounds.height });
       lockContent();
       const layoutState = Flip.getState(dialog);
       dialog.dataset.transition = 'opening';
@@ -141,7 +136,7 @@ export function enhanceFeatureDialogs() {
       timeline = gsap.timeline({ onReverseComplete: finishClose, onComplete: finishOpen });
       timeline.add(Flip.from(startState, { duration: openingDuration, ease: 'power2.inOut', scale: false }), 0)
         .to(surface, { rotationY: 180, borderRadius: getComputedStyle(dialog).borderRadius, duration: openingDuration, ease: 'power2.inOut' }, 0)
-        .to(dialog, { '--backdrop-alpha': .62, '--backdrop-blur': '4px', duration: openingDuration, ease: 'power2.inOut' }, 0);
+        .to(dialog, { '--backdrop-progress': 1, duration: openingDuration, ease: 'power2.inOut' }, 0);
     };
     trigger.addEventListener('click', open);
     dialog.querySelector('.feature-close')?.addEventListener('click', close);
@@ -157,7 +152,7 @@ export function enhanceFeatureDialogs() {
       delete dialog.dataset.transition;
       delete trigger.dataset.cardOpen;
       delete card.dataset.cardOpen;
-      gsap.set(dialog, { clearProps: 'position,margin,left,top,right,bottom,width,height,transform,--backdrop-alpha,--backdrop-blur' });
+      gsap.set(dialog, { clearProps: 'position,margin,left,top,right,bottom,width,height,transform,--backdrop-progress' });
       gsap.set(surface, { clearProps: 'transform,borderRadius' });
       gsap.set(content, { clearProps: 'width,height' });
       if (!document.querySelector('dialog.feature-dialog[open]')) {
@@ -171,7 +166,8 @@ export function enhanceFeatureDialogs() {
       if (closing) finishClose();
       else {
         timeline?.progress(1); timeline?.kill(); timeline = undefined;
-        finishOpen();
+        gsap.set(dialog, { clearProps: 'width,height,transform' });
+        gsap.set(content, { clearProps: 'width,height' });
         gsap.set(surface, { rotationY: 180, rotationZ: 0 });
       }
     };

@@ -1,41 +1,16 @@
 import {icon} from '../shared/icons.mjs';
-
-function sunlight() {
-  const rays = Array.from({length: 14}, (_, index) => {
-    const halfWidth = (index % 3 === 0 ? 2.6 : 1.8) * Math.PI / 180;
-    const x = (Math.cos(halfWidth) * 1000).toFixed(2);
-    const y = (Math.sin(halfWidth) * 1000).toFixed(2);
-    return `<path d="M 0 0 L ${x} -${y} L ${x} ${y} Z" transform="rotate(${-70 + index * 140 / 13})"/>`;
-  }).join('');
-  return `<div class="setup-sunlight" aria-hidden="true" hidden>
-    <div class="setup-launch-label"></div>
-    <div class="setup-ray-window">
-    <svg class="setup-sunlight-rays" viewBox="-1000 -1000 2000 2000" focusable="false">
-      <defs>
-        <radialGradient id="setup-sunlight-fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1000">
-          <stop offset="0" stop-color="currentColor"/>
-          <stop offset=".12" stop-color="currentColor" stop-opacity=".95"/>
-          <stop offset=".35" stop-color="currentColor" stop-opacity=".7"/>
-          <stop offset=".74" stop-color="currentColor" stop-opacity=".28"/>
-          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <g fill="url(#setup-sunlight-fade)">${rays}</g>
-    </svg>
-    </div>
-  </div>`;
-}
+import {dialogMorphEffects} from './dialog-morph.mjs';
 
 function choice(setting, value, title, description, example) {
   return `<button class="setup-choice" type="button" data-setup-choice="${setting}" data-value="${value}" aria-pressed="false">
-    <span class="setup-choice-heading"><strong>${title}</strong>${icon('arrow-right')}</span>
+    <span class="setup-choice-heading"><strong>${title}</strong><span class="setup-choice-action" aria-hidden="true">${icon('arrow-right')}</span></span>
     <span class="setup-choice-description">${description}</span>
     <span class="setup-example"><code>${example}</code></span>
   </button>`;
 }
 
-export function setupWizard() {
-  return `<kalm-setup-wizard class="setup-wizard" aria-label="Personalize your examples" hidden>
+export function setupWizard(showInvitation = true) {
+  return `<kalm-setup-wizard class="setup-wizard" aria-label="Personalize your examples"${showInvitation ? '' : ' data-dismissed'} hidden>
     <div class="setup-welcome" aria-hidden="true">
       <span class="setup-welcome-line" data-welcome-line="welcome">Hi there</span>
       <span class="setup-welcome-line" data-welcome-line="setup">Let’s set this up</span>
@@ -43,30 +18,30 @@ export function setupWizard() {
     <div class="setup-wizard-inner">
       <button class="setup-icon-button setup-dismiss" type="button" data-setup-dismiss aria-label="Dismiss setup" title="Dismiss setup">${icon('x')}</button>
       <div class="setup-invitation">
-        <span class="setup-invitation-copy">Choose how you write Kalm and use your terminal</span>
+        <span class="setup-invitation-copy">Choose your Kalm syntax and terminal</span>
       </div>
-      <button class="setup-start" type="button" data-setup-open aria-haspopup="dialog" aria-controls="setup-dialog">Let’s set up ${icon('arrow-up-right')}</button>
+      <button class="setup-start" type="button" data-setup-open aria-haspopup="dialog" aria-controls="setup-dialog">Let’s set up</button>
     </div>
     <dialog class="setup-dialog" id="setup-dialog" aria-labelledby="setup-heading-language" aria-describedby="setup-description-language">
-      ${sunlight()}
+      ${dialogMorphEffects('setup')}
       <div class="setup-dialog-surface">
       <div class="setup-dialog-header"><span>Setup</span><button class="setup-icon-button" type="button" data-setup-close aria-label="Close setup" title="Close setup">${icon('x')}</button></div>
       <div class="setup-dialog-progress" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span></span></div>
       <div class="setup-stage">
         <section data-setup-step="0" data-setup-heading="setup-heading-language" data-setup-description="setup-description-language">
-          <h2 id="setup-heading-language" tabindex="-1">What would you like to write?</h2>
-          <p class="setup-description" id="setup-description-language">Choose a starting point for the code examples you’ll see here.</p>
+          <h2 id="setup-heading-language" tabindex="-1">Choose your Kalm</h2>
+          <p class="setup-description" id="setup-description-language">Pick the language for examples across the site.</p>
           <div class="setup-choices">
-            ${choice('dialect', 'kalm', 'Kalm', 'Build applications and libraries. Your program starts in a main function.', '<span>pub fun</span> main() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
-            ${choice('dialect', 'kalms', 'Kalm Script', 'Write quick scripts. Start with a statement and get straight to it.', 'sayLine(<em>"Hello"</em>)')}
+            ${choice('dialect', 'kalm', 'Kalm', 'For applications and libraries', '<span>pub fun</span> main() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
+            ${choice('dialect', 'kalms', 'Kalm Script', 'For scripts that run directly', 'sayLine(<em>"Hello"</em>)')}
           </div>
         </section>
         <section data-setup-step="1" data-setup-heading="setup-heading-style" data-setup-description="setup-description-style" hidden>
-          <h2 id="setup-heading-style" tabindex="-1">How do you like your blocks?</h2>
-          <p class="setup-description" id="setup-description-style">The same code, two ways to lay it out. Pick what feels natural.</p>
+          <h2 id="setup-heading-style" tabindex="-1">Choose your block style</h2>
+          <p class="setup-description" id="setup-description-style">The same code, written your way.</p>
           <div class="setup-choices">
-            ${choice('style', 'indentation', 'Indentation', 'Keep it light. Indent to show which lines belong together.', '<span>fun</span> hello() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
-            ${choice('style', 'braces', 'Braces', 'Make the boundaries explicit with opening and closing braces.', '<span>fun</span> hello() -&gt; Unit {\n    sayLine(<em>"Hello"</em>)\n}')}
+            ${choice('style', 'indentation', 'Indentation', 'Use indentation to group lines', '<span>fun</span> hello() -&gt; Unit:\n    sayLine(<em>"Hello"</em>)')}
+            ${choice('style', 'braces', 'Braces', 'Use braces to mark each block', '<span>fun</span> hello() -&gt; Unit {\n    sayLine(<em>"Hello"</em>)\n}')}
           </div>
         </section>
         <section data-setup-step="2" data-setup-heading="setup-heading-shell" data-setup-description="setup-description-shell" hidden>

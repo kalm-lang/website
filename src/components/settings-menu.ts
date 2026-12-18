@@ -1,6 +1,7 @@
 import {icon} from '../../shared/icons.mjs';
 import {HeaderPopover} from './header-popover';
 import {CodePreferences} from './dialect-toggle';
+import {SetupWizard} from './setup-wizard';
 
 type Theme = 'system' | 'light' | 'dark';
 
@@ -12,6 +13,12 @@ export class SettingsMenu extends HTMLElement {
   private codePreferences?: CodePreferences;
   private readonly choose = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
+    if (event.target.closest('[data-run-setup]')) {
+      this.menu?.setOpen(false);
+      this.trigger?.focus({preventScroll: true});
+      document.querySelector<SetupWizard>('kalm-setup-wizard')?.openFromSettings(this.trigger!);
+      return;
+    }
     const tab = event.target.closest<HTMLButtonElement>('[data-settings-tab]');
     if (tab) {
       const selected = tab.dataset.settingsTab;
