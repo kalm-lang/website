@@ -1,4 +1,5 @@
 import {gsap} from 'gsap';
+import {DialogMorph} from './dialog-morph';
 
 type Section = { id?: string; title?: string; text: string };
 type Entry = { path: string; title: string; description: string; section?: string; sections: Section[] };
@@ -54,7 +55,13 @@ export function enhanceSearch() {
   const more = dialog.querySelector<HTMLButtonElement>('.search-more')!;
   const body = dialog.querySelector<HTMLElement>('.search-dialog-body')!;
   const filters = dialog.querySelector<HTMLFieldSetElement>('.search-filters')!;
-  let backdrop: gsap.core.Tween | undefined;
+  const surface = dialog.querySelector<HTMLElement>('.search-dialog-surface')!;
+  const effects = dialog.querySelector<HTMLElement>('.dialog-morph-effects')!;
+  const morphLabel = dialog.querySelector<HTMLElement>('.dialog-morph-label')!;
+  const morph = new DialogMorph({dialog, surface, label: morphLabel,
+    rays: dialog.querySelector<SVGSVGElement>('.dialog-morph-rays')!,
+    rayWindow: dialog.querySelector<HTMLElement>('.dialog-morph-ray-window')!});
+  let animation: gsap.core.Timeline | undefined;
   let closing = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let returnFocus: HTMLElement | null = null;
@@ -66,20 +73,47 @@ export function enhanceSearch() {
   const root = document.documentElement;
   let resize: gsap.core.Tween | undefined;
   let bodyFade: gsap.core.Tween | undefined;
+  const surfaceMorphProps = 'transform,borderRadius,borderTopLeftRadius,borderTopRightRadius,borderBottomLeftRadius,borderBottomRightRadius,backgroundColor,borderColor,boxShadow';
+
+  const matchCorners = (timeline: gsap.core.Timeline, opening: boolean, surfaceRadius: number) => {
+    const buttonRadius = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 0;
+    const ease = gsap.parseEase('power3.inOut');
+    timeline.eventCallback('onUpdate', () => {
+      const start = opening ? .06 : .1;
+      const duration = opening ? .6 : .54;
+      const progress = ease(Math.max(0, Math.min(1, (timeline.time() - start) / duration)));
+      const radius = opening
+        ? buttonRadius + (surfaceRadius - buttonRadius) * progress
+        : surfaceRadius + (buttonRadius - surfaceRadius) * progress;
+      const scaleX = Number(gsap.getProperty(surface, 'scaleX')) || 1;
+      const scaleY = Number(gsap.getProperty(surface, 'scaleY')) || 1;
+      surface.style.borderRadius = `${radius / scaleX}px / ${radius / scaleY}px`;
+    });
+  };
 
   const updateSize = (update: () => void) => {
     if (!dialog.open || closing || reducedMotion.matches) { update(); return; }
-    const start = dialog.getBoundingClientRect().height;
+    if (animation?.isActive()) {
+      const active = animation;
+      const current = revision;
+      const complete = active.eventCallback('onComplete') as (() => void) | null;
+      active.eventCallback('onComplete', () => {
+        complete?.();
+        if (current === revision && dialog.open && !closing) updateSize(update);
+      });
+      return;
+    }
+    const start = surface.getBoundingClientRect().height;
     resize?.kill();
     delete dialog.dataset.resizing;
-    gsap.set(dialog, {clearProps: 'height'});
+    gsap.set(surface, {clearProps: 'height'});
     update();
-    const end = dialog.getBoundingClientRect().height;
+    const end = surface.getBoundingClientRect().height;
     if (Math.abs(end - start) < 1) return;
     dialog.dataset.resizing = '';
-    resize = gsap.fromTo(dialog, {height: start}, {height: end, duration: .3,
+    resize = gsap.fromTo(surface, {height: start}, {height: end, duration: .3,
       ease: 'power2.inOut', onComplete: () => {
-        gsap.set(dialog, {clearProps: 'height'});
+        gsap.set(surface, {clearProps: 'height'});
         delete dialog.dataset.resizing;
         resize = undefined;
       }});
@@ -101,7 +135,6 @@ export function enhanceSearch() {
     if (closing) return;
     clearTimeout(timer);
     ++revision;
-    backdrop?.kill();
     if (location.pathname === '/search/') {
       location.replace('/');
       return;
@@ -112,7 +145,11 @@ export function enhanceSearch() {
       bodyFade?.kill();
       body.inert = false;
       delete dialog.dataset.resizing;
-      gsap.set(dialog, {clearProps: 'height,opacity,transform'});
+      gsap.set(surface, {clearProps: `height,opacity,${surfaceMorphProps}`});
+      gsap.set(morphLabel, {clearProps: 'all'});
+      gsap.set([form, body], {clearProps: 'opacity,transform'});
+      effects.hidden = true;
+      delete trigger.dataset.searchMorph;
       gsap.set(body, {clearProps: 'opacity'});
       body.hidden = true;
       input.value = '';
@@ -123,7 +160,7 @@ export function enhanceSearch() {
       setStatus('');
       more.hidden = true;
       closing = false;
-      dialog.style.removeProperty('--search-backdrop-progress');
+      dialog.style.removeProperty('--dialog-backdrop-progress');
       if (!document.querySelector('dialog[open]')) {
         delete root.dataset.dialogOpen;
         root.style.removeProperty('--dialog-scrollbar-gap');
@@ -135,10 +172,33 @@ export function enhanceSearch() {
       returnFocus = null;
     };
     closing = dialog.open;
-    if (!dialog.open || reducedMotion.matches) finish();
-    else backdrop = gsap.to(dialog, {
-      '--search-backdrop-progress': 0, opacity: 0, y: 6, duration: .18, ease: 'power2.inOut', onComplete: finish,
-    });
+    const bounds = trigger.getBoundingClientRect();
+    if (!dialog.open || reducedMotion.matches || !bounds.width || !bounds.height) {
+      animation?.kill();
+      finish();
+    } else if (animation?.isActive() && animation.time() === 0) {
+      animation.kill();
+      finish();
+    } else if (animation?.isActive()) {
+      animation.eventCallback('onComplete', null);
+      animation.eventCallback('onReverseComplete', finish);
+      animation.timeScale(1.5).reverse();
+    }
+    else {
+      animation?.kill();
+      resize?.kill();
+      gsap.set(surface, {clearProps: 'height,opacity,transform'});
+      const radius = parseFloat(getComputedStyle(surface).borderTopLeftRadius) || 0;
+      const reveal = morph.prepare(trigger, bounds);
+      trigger.dataset.searchMorph = '';
+      effects.hidden = false;
+      gsap.set(morphLabel, {opacity: 0});
+      animation = gsap.timeline({onComplete: finish});
+      morph.closing(animation, reveal, [form, body]);
+      animation.to(surface, {opacity: 0, duration: .16, ease: 'power2.inOut'}, .48);
+      matchCorners(animation, false, radius);
+      animation.timeScale(1.4);
+    }
   };
 
   const openSearch = (query?: string, launcher = document.activeElement) => {
@@ -147,13 +207,29 @@ export function enhanceSearch() {
     if (!dialog.open || closing) {
       closing = false;
       returnFocus = launcher instanceof HTMLElement ? launcher : trigger;
-      backdrop?.kill();
-      gsap.set(dialog, {clearProps: 'opacity,transform'});
+      animation?.kill();
       root.style.setProperty('--dialog-scrollbar-gap', `${Math.max(0, innerWidth - root.clientWidth)}px`);
       root.dataset.dialogOpen = '';
-      gsap.set(dialog, { '--search-backdrop-progress': reducedMotion.matches ? 1 : 0 });
+      const bounds = trigger.getBoundingClientRect();
+      gsap.set(dialog, { '--dialog-backdrop-progress': reducedMotion.matches ? 1 : 0 });
       if (!dialog.open) dialog.showModal();
-      backdrop = gsap.to(dialog, { '--search-backdrop-progress': 1, duration: reducedMotion.matches ? 0 : .28, ease: 'power2.out' });
+      if (!reducedMotion.matches && bounds.width && bounds.height) {
+        const radius = parseFloat(getComputedStyle(surface).borderTopLeftRadius) || 0;
+        const reveal = morph.prepare(trigger, bounds);
+        trigger.dataset.searchMorph = '';
+        effects.hidden = false;
+        gsap.set(surface, {transformOrigin: '0 0', ...reveal.launch});
+        animation = gsap.timeline({onComplete: () => {
+          effects.hidden = true;
+          gsap.set(surface, {clearProps: surfaceMorphProps});
+          gsap.set([form, body], {clearProps: 'opacity,transform'});
+          animation = undefined;
+        }});
+        morph.opening(animation, reveal, [form, body], [], {sunbeams: false});
+        animation.fromTo(surface, {opacity: 0}, {opacity: 1, duration: .16, ease: 'power2.out'}, 0);
+        matchCorners(animation, true, radius);
+        animation.timeScale(1.35);
+      } else gsap.set(dialog, {'--dialog-backdrop-progress': 1});
     }
     input.focus({preventScroll: true});
   };
@@ -338,7 +414,7 @@ export function enhanceSearch() {
   });
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
+    const rect = surface.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSearch();
   });
   window.addEventListener('popstate', restoreFromUrl);

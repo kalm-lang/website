@@ -1,4 +1,5 @@
 import { icon } from '../shared/icons.mjs';
+import { dialogMorphEffects } from './dialog-morph.mjs';
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
 const plain = html => html
@@ -52,6 +53,8 @@ function searchDialogHeader() {
 
 export function searchDialog() {
   return `<dialog class="search-dialog" aria-label="Search Kalm">
+    ${dialogMorphEffects('search')}
+    <div class="search-dialog-surface">
     ${searchDialogHeader()}
     <div class="search-dialog-body" hidden>
       <div class="search-toolbar">
@@ -69,6 +72,6 @@ export function searchDialog() {
         <ol class="search-results" aria-label="Search results"></ol>
         <button class="button search-more" type="button" hidden>Show more results</button>
       </div>
-    </div>
+    </div></div>
   </dialog>`;
 }
